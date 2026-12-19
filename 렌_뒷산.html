@@ -1,0 +1,4001 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>렌: 뒷산의 밤</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#020306;color:#e6edf7;font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+.hide{display:none!important}
+#rainFx{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .45s;background:repeating-linear-gradient(100deg,transparent 0,transparent 12px,rgba(190,220,255,.26) 13px,transparent 14px),radial-gradient(circle at 20% 25%,rgba(210,230,255,.12),transparent 18%),radial-gradient(circle at 80% 65%,rgba(210,230,255,.1),transparent 20%);animation:rainSlant .26s linear infinite}
+@keyframes rainSlant{from{background-position:0 0,0 0,0 0}to{background-position:-36px 150px,0 0,0 0}}
+#grainFx{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:.08;background-image:radial-gradient(rgba(255,255,255,.22) 1px,transparent 0);background-size:3px 3px}
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:6;background:radial-gradient(circle,transparent 42%,rgba(0,0,0,.88) 100%);transition:box-shadow .14s}
+#flashOverlay{position:fixed;inset:0;pointer-events:none;z-index:7;background:#dbeafe;opacity:0}
+#glitchFx{position:fixed;inset:0;pointer-events:none;z-index:8;opacity:0;background:repeating-linear-gradient(0deg,rgba(255,0,30,.12) 0,rgba(255,0,30,.12) 2px,transparent 2px,transparent 6px);mix-blend-mode:screen}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;padding:14px}
+.box{background:rgba(5,8,14,.8);border:1px solid rgba(160,190,230,.22);border-radius:10px;padding:9px 13px;backdrop-filter:blur(5px)}
+#topLeft{position:absolute;top:14px;left:14px;max-width:340px}
+#zoneName{font-size:15px;font-weight:900;color:#fde047;margin-bottom:3px;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+#objText{font-size:13px;color:#e2e8f0;line-height:1.45;word-break:keep-all}
+#topRight{position:absolute;top:14px;right:14px;display:flex;gap:8px;align-items:center;pointer-events:auto}
+.hudBtn{background:rgba(12,18,28,.86);border:1px solid rgba(255,214,80,.48);color:#fde68a;border-radius:9px;padding:7px 11px;font-weight:800;font-size:12.5px;cursor:pointer}
+.hudBtn:hover{background:rgba(30,40,58,.96)}
+#bottomLeft{position:absolute;left:14px;bottom:14px;width:225px;display:flex;flex-direction:column;gap:6px}
+.meterLbl{display:flex;justify-content:space-between;font-size:12px;font-weight:800;margin-bottom:4px;color:#fef3c7}
+.bar{height:8px;background:#182130;border-radius:5px;overflow:hidden}
+.bar>i{display:block;height:100%;transition:width .08s}
+#batFill{background:linear-gradient(90deg,#f59e0b,#fde047,#fef9c3)}
+#runHint{font-size:11.5px;color:#94a3b8;font-weight:700}
+#crosshair{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,244,180,.68);box-shadow:0 0 6px #000;pointer-events:none;z-index:11}
+#prompt{position:fixed;left:50%;bottom:24%;transform:translateX(-50%);background:rgba(8,12,20,.92);border:1.5px solid #facc15;color:#fff;padding:10px 18px;border-radius:11px;font-size:14px;font-weight:800;z-index:15;pointer-events:auto;cursor:pointer;box-shadow:0 4px 22px rgba(0,0,0,.78)}
+#alertBanner{position:fixed;left:50%;top:17%;transform:translateX(-50%);background:rgba(110,10,16,.9);border:1.5px solid #ff5c5c;color:#fff;padding:10px 20px;border-radius:10px;font-size:15px;font-weight:900;z-index:14;text-align:center;max-width:90vw;text-shadow:0 2px 8px #000;letter-spacing:.02em}
+#subText{position:fixed;left:50%;bottom:12%;transform:translateX(-50%);background:rgba(2,4,8,.82);border:1px solid rgba(255,255,255,.12);color:#f1f5f9;padding:9px 17px;border-radius:9px;font-size:14px;font-weight:700;z-index:12;max-width:88vw;text-align:center;line-height:1.5}
+.modal{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(2,4,8,.9);backdrop-filter:blur(7px);padding:16px}
+.card{width:100%;max-width:570px;max-height:92vh;overflow-y:auto;background:linear-gradient(180deg,#111827,#060910);border:1.5px solid rgba(148,163,184,.32);border-radius:16px;padding:24px 22px;text-align:center;box-shadow:0 0 60px rgba(0,0,0,.92)}
+.card h1{font-size:31px;letter-spacing:.04em;margin-bottom:6px;color:#f8fafc;text-shadow:0 0 22px rgba(239,68,68,.55)}
+.card h1 span{color:#ef4444}
+.card h2{font-size:20px;color:#fde047;margin-bottom:10px}
+.sub{font-size:13.5px;color:#94a3b8;line-height:1.68;margin-bottom:14px;word-break:keep-all}
+.ruleBox{text-align:left;background:rgba(0,0,0,.48);border:1px solid rgba(255,255,255,.12);border-left:4px solid #ef4444;border-radius:10px;padding:12px 14px;margin-bottom:10px;font-size:13.5px;line-height:1.64;word-break:keep-all}
+.ruleBox.white{border-left-color:#e2e8f0}
+.ruleBox.rain{border-left-color:#facc15}
+.ruleBox.warm{border-left-color:#f59e0b;background:rgba(40,26,8,.5)}
+.ruleBox b{color:#fff;font-size:14.5px;display:block;margin-bottom:3px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.btn{font:inherit;font-weight:900;font-size:15px;padding:11px 22px;border-radius:11px;border:1.5px solid transparent;cursor:pointer;transition:.15s;color:#fff;background:#1e293b}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.14)}
+.btn.red{background:linear-gradient(135deg,#881313,#dc2626);border-color:#f87171}
+.btn.gold{background:linear-gradient(135deg,#b45309,#facc15);color:#140d02}
+.btn.on{border-color:#ef4444;background:#3b161b}
+.portalLink{display:inline-block;margin-top:12px;color:#fde68a;font-size:13px;font-weight:800;text-decoration:none;border:1px solid rgba(253,230,138,.4);padding:7px 14px;border-radius:999px;background:rgba(234,179,8,.12)}
+#jumpscare{position:fixed;inset:0;z-index:60;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#scareCanvas{width:100%;height:100%}
+#touchUI{position:fixed;inset:0;z-index:20;pointer-events:none}
+#joyArea{position:absolute;left:22px;bottom:26px;width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.26);pointer-events:auto;touch-action:none}
+#joyKnob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,255,255,.45);border:2px solid #fff}
+#lookArea{position:absolute;right:0;top:64px;bottom:0;left:42%;pointer-events:auto;touch-action:none}
+#touchBtns{position:absolute;right:18px;bottom:24px;display:flex;flex-direction:column;gap:10px;pointer-events:auto;z-index:22}
+.tBtn{width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(12,18,28,.76);color:#fff;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;text-align:center}
+.tBtn.active{background:rgba(234,179,8,.72);border-color:#fef08a;color:#140d02}
+body.mob #bottomLeft{bottom:auto;top:94px;left:14px;width:174px}
+#cutsceneUI{position:fixed;inset:0;z-index:35;pointer-events:none}
+.cbar{position:absolute;left:0;right:0;height:11vh;background:#000}
+.cbar.top{top:0}
+.cbar.bot{bottom:0}
+#cutTime{position:absolute;top:13vh;left:24px;font-size:15px;font-weight:900;color:#fde68a;letter-spacing:.08em;text-shadow:0 2px 10px #000}
+#cutSub{position:absolute;bottom:14vh;left:50%;transform:translateX(-50%);max-width:86vw;background:rgba(0,0,0,.78);border:1px solid rgba(255,255,255,.16);color:#f8fafc;padding:12px 22px;border-radius:10px;font-size:16px;font-weight:800;text-align:center;line-height:1.55;word-break:keep-all}
+#btnSkipCut{position:absolute;top:3.2vh;right:22px;pointer-events:auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4);color:#fff;padding:7px 15px;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer}
+#cutFade{position:fixed;inset:0;z-index:34;background:#000;opacity:0;pointer-events:none;transition:opacity .45s}
+#eggHud{font-size:11.5px;color:#fde68a;font-weight:800;margin-top:2px}
+.hwOpt{width:100%;text-align:left;padding:11px 14px;border-radius:10px;border:1.5px solid rgba(148,163,184,.3);background:#162032;color:#f8fafc;font:inherit;font-size:14px;font-weight:800;cursor:pointer;margin-top:8px;transition:.14s}
+.hwOpt:hover{border-color:#fde047;background:#22304a}
+#hwMsg{min-height:22px;margin-top:10px;font-size:13.5px;font-weight:800;color:#fca5a5}
+#survHud{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:12;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.survBars{display:flex;gap:8px;background:rgba(5,8,14,.84);border:1px solid rgba(148,163,184,.28);border-radius:10px;padding:7px 12px;backdrop-filter:blur(5px)}
+.sMet{width:104px}
+.sMet span{display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-bottom:3px;color:#e2e8f0}
+.sMet .bar{height:7px}
+#hpFill{background:linear-gradient(90deg,#dc2626,#f87171)}
+#foodFill{background:linear-gradient(90deg,#d97706,#fbbf24)}
+#waterFill{background:linear-gradient(90deg,#0284c7,#38bdf8)}
+#invBar{display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap;justify-content:center}
+.invSlot{background:rgba(12,18,28,.88);border:1.5px solid rgba(148,163,184,.35);color:#e2e8f0;border-radius:9px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer}
+.invSlot.on{border-color:#facc15;background:rgba(234,179,8,.22);color:#fef08a}
+#dayBadge{background:rgba(5,8,14,.84);border:1px solid rgba(253,224,71,.45);color:#fde047;border-radius:9px;padding:5px 12px;font-size:13px;font-weight:900}
+#snackStage{position:relative;width:100%;height:310px;border-radius:12px;background:linear-gradient(180deg,#1a1612,#0c0f16);border:1.5px solid rgba(253,224,71,.3);overflow:hidden;margin:10px 0;touch-action:none}
+#tvBox{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:240px;height:86px;border-radius:8px;background:#1e3a5f;border:4px solid #1e293b;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;text-align:center;font-size:12px;font-weight:900;color:#e0f2fe;transition:.2s}
+#tvBox.alert{background:#7f1d1d;border-color:#ef4444;color:#fff;animation:tvBlink .35s infinite alternate}
+@keyframes tvBlink{from{filter:brightness(1)}to{filter:brightness(1.45)}}
+#mouthZone{position:absolute;top:114px;left:50%;transform:translateX(-50%);width:150px;height:66px;border-radius:999px;border:2px dashed #fde047;background:rgba(250,204,21,.12);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#fef08a}
+#bowlZone{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:180px;height:78px;border-radius:0 0 90px 90px;background:linear-gradient(180deg,#b45309,#78350f);border:2px solid #f59e0b;display:flex;align-items:center;justify-content:center;gap:10px}
+.chipItem{width:38px;height:28px;border-radius:50% 45% 55% 48%;background:radial-gradient(circle at 30% 30%,#fef08a,#d97706);border:2px solid #92400e;cursor:grab;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#451a03;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+#dragChip{position:fixed;width:44px;height:32px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fef08a,#d97706);border:2px solid #fff;pointer-events:none;z-index:99;display:none}
+#colaWrap{position:absolute;inset:108px 0 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+#colaCanTop{position:relative;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e2e8f0,#64748b 72%,#334155);border:5px solid #dc2626;box-shadow:0 8px 24px rgba(0,0,0,.65);cursor:pointer}
+#colaHole{position:absolute;left:50%;top:22px;width:30px;height:22px;margin-left:-15px;border-radius:10px;background:#1e293b;border:2px solid #475569}
+#colaTab{position:absolute;left:50%;top:50%;width:28px;height:52px;margin:-44px 0 0 -14px;border-radius:12px;border:5px solid #cbd5e1;background:rgba(241,245,249,.35);transform-origin:14px 44px;transition:transform .05s}
+#colaSlider{width:230px;accent-color:#ef4444}
+#saveStatus{font-size:12.5px;color:#86efac;font-weight:800;min-height:18px;margin-top:6px}
+</style>
+</head>
+<body>
+<div id="rainFx"></div>
+<div id="grainFx"></div>
+<div id="vignette"></div>
+<div id="flashOverlay"></div>
+<div id="glitchFx"></div>
+<div id="crosshair" class="hide"></div>
+
+<div id="hud" class="hide">
+  <div id="topLeft" class="box">
+    <div id="zoneName">🏫 학교 1층 로비</div>
+    <div id="objText">3층 교장실로 올라가 교장 선생님의 지시를 받으세요.</div>
+  </div>
+  <div id="topRight">
+    <button class="hudBtn" id="btnRules">📜 괴물 수칙 (H)</button>
+    <button class="hudBtn" id="btnPause">⏸ 메뉴</button>
+  </div>
+  <div id="bottomLeft" class="box">
+    <div>
+      <div class="meterLbl"><span id="flashState">🔦 노란 손전등 ON (F)</span><span id="batText">100%</span></div>
+      <div class="bar"><i id="batFill" style="width:100%"></i></div>
+    </div>
+    <div id="runHint">🚶 걷기 상태 (Shift 1회 눌러 달리기 전환)</div>
+    <div id="eggHud">🥚 교실 이스터에그: 0 / 4</div>
+  </div>
+</div>
+
+<div id="prompt" class="hide"></div>
+<div id="alertBanner" class="hide"></div>
+<div id="subText" class="hide"></div>
+
+<div id="touchUI" class="hide">
+  <div id="joyArea"><div id="joyKnob"></div></div>
+  <div id="lookArea"></div>
+  <div id="touchBtns">
+    <button class="tBtn hide" id="tbAtk" style="border-color:#f87171;background:rgba(185,28,28,.78)">⚔️<br>공격</button>
+    <button class="tBtn" id="tbAct">🖐️<br>확인</button>
+    <button class="tBtn active" id="tbFlash">🔦<br>ON</button>
+    <button class="tBtn" id="tbRun">🏃<br>달리기</button>
+  </div>
+</div>
+
+<div id="survHud" class="hide">
+  <div id="dayBadge">📅 생존 1일차 · 낮 09:00 · 🚁 구조까지 7일</div>
+  <div class="survBars">
+    <div class="sMet"><span>❤️ 체력 <b id="hpTxt">100</b></span><div class="bar"><i id="hpFill" style="width:100%"></i></div></div>
+    <div class="sMet"><span>🍖 식량 <b id="foodTxt">100</b></span><div class="bar"><i id="foodFill" style="width:100%"></i></div></div>
+    <div class="sMet"><span>💧 수분 <b id="waterTxt">100</b></span><div class="bar"><i id="waterFill" style="width:100%"></i></div></div>
+  </div>
+  <div id="invBar">
+    <button class="invSlot on" id="slotFist">[1] ✊ 맨손</button>
+    <button class="invSlot" id="slotKnife">[2] 🔪 칼 (없음)</button>
+    <button class="invSlot" id="slotGun">[3] 🔫 총 (0발)</button>
+    <button class="invSlot" id="slotFood">[4] 🍖 식량 (0)</button>
+    <button class="invSlot" id="slotWater">[5] 💧 물 (0)</button>
+    <button class="invSlot" id="slotMed">[6] 🩹 구급약 (0)</button>
+  </div>
+</div>
+
+<div id="titleModal" class="modal">
+  <div class="card">
+    <h1>렌: <span>뒷산의 밤</span></h1>
+    <p class="sub">폭우가 쏟아지는 한밤중의 학교.<br>경비원들이 순찰 중인 어두운 복도를 지나 <b>불이 켜진 3층 교장실</b>로 올라가 미션을 받은 뒤,<br>운동장을 건너 <b>동네 뒷산</b>의 진실을 파헤치세요.</p>
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn on" id="modePC">🖥️ PC (키보드+마우스)</button>
+      <button class="btn" id="modeMob">📱 모바일 (터치)</button>
+    </div>
+    <p class="sub" id="ctrlGuide" style="font-size:12.5px;margin-bottom:6px">WASD 이동 · 마우스 시점 · Shift 달리기 · F 노란 손전등 · E 대화/회수 · H 괴물 수칙</p>
+    <div class="row">
+      <button class="btn red" id="btnStart" style="padding:13px 32px;font-size:17px">🔦 새 게임 시작</button>
+      <button class="btn gold hide" id="btnLoadTitle" style="padding:13px 26px;font-size:16px">📂 이어하기</button>
+    </div>
+    <div id="saveInfoTitle" class="sub" style="margin:6px 0 0;font-size:12px;color:#86efac"></div>
+    <a class="portalLink" href="https://koccer95-oss.github.io/birds.games/" target="_blank" rel="noopener noreferrer">🦅 Birds 공식 포털 바로가기</a>
+  </div>
+</div>
+
+<div id="npcModal" class="modal hide">
+  <div class="card">
+    <h2 id="npcTitle">👔 교장 선생님</h2>
+    <div id="npcBody"></div>
+    <div class="row" id="npcBtns"></div>
+  </div>
+</div>
+
+<div id="hwModal" class="modal hide">
+  <div class="card">
+    <h2 id="hwTitle">✏️ 오늘의 숙제 (1 / 2)</h2>
+    <div id="hwQuestion" class="ruleBox warm"></div>
+    <div id="hwChoices"></div>
+    <div id="hwMsg"></div>
+  </div>
+</div>
+
+<div id="snackModal" class="modal hide">
+  <div class="card">
+    <h2 id="snackTitle">🍪 아빠와 TV 보며 과자 먹기</h2>
+    <p class="sub" id="snackHint" style="margin-bottom:6px">과자를 마우스/손가락으로 집어 입으로 끌어다 놓으세요! (0 / 3)</p>
+    <div id="snackStage">
+      <div id="tvBox">📺 저녁 예능 방송 중<br><small style="color:#bae6fd">아빠: "고생했다, 과자 먹어라~"</small></div>
+      <div id="mouthZone">😋 입으로 끌어 넣기!</div>
+      <div id="bowlZone">
+        <div class="chipItem" data-chip="0">칩</div>
+        <div class="chipItem" data-chip="1">칩</div>
+        <div class="chipItem" data-chip="2">칩</div>
+      </div>
+      <div id="colaWrap" class="hide">
+        <div id="colaCanTop">
+          <div id="colaHole"></div>
+          <div id="colaTab"></div>
+        </div>
+        <input type="range" id="colaSlider" min="0" max="180" value="0">
+        <div id="colaHint" style="font-size:13px;font-weight:900;color:#fde047">🥤 슬라이더를 끝까지 돌려 콜라 캔을 따세요! (0°)</div>
+      </div>
+    </div>
+    <div class="row" id="snackBtns"></div>
+  </div>
+</div>
+<div id="dragChip"></div>
+
+<div id="signModal" class="modal hide">
+  <div class="card">
+    <h2>⚠️ 뒷산 야간 출입 경고 — 괴물 행동 수칙</h2>
+    <p class="sub">비 오는 한밤중 뒷산에는 세 종류의 괴물이 출몰합니다.<br>출몰 빈도는 높지 않지만, 한 번 마주치면 수칙대로 행동하지 않으면 살아남을 수 없습니다.</p>
+    <div class="ruleBox">
+      <b>1. 👁️ 어둠귀 (어둠 속 붉은 두 눈 · 거친 숨소리)</b>
+      빛을 쫓아옵니다. 붉은 눈이 나타나면 즉시 <b>손전등을 끄고(F) 제자리에 가만히 멈추세요.</b> 빛을 끄고 움직이지 않으면 당신을 지나쳐 사라집니다.
+    </div>
+    <div class="ruleBox white">
+      <b>2. ⬜ 백면 (창백한 얼굴 · 날카로운 이명과 화면 왜곡)</b>
+      <b>노란 손전등 빛으로 정면을 비추면 얼어붙습니다.</b> 빛을 비춘 채 4초 이상 버티거나 뒷걸음질로 멀어지세요. 빛을 끄거나 등을 돌리면 즉시 덮칩니다.
+    </div>
+    <div class="ruleBox rain">
+      <b>3. 💧 우귀 (빗속의 노란 눈 · 기괴한 울음소리)</b>
+      소리에 극도로 민감합니다. 울음소리가 들리면 <b>절대 뛰지 말고(Shift 금지) 천천히 걸어서</b> 벗어나세요. 뛰는 순간 폭주해 쫓아옵니다.
+    </div>
+    <div class="ruleBox" style="border-left-color:#c084fc">
+      <b>4. 🏃 작귀 (보랏빛 눈 · 맹렬히 달려오는 발소리)</b>
+      플레이어와 같은 속도로 끝까지 추격합니다. 멈추거나 숨어도 절대 사라지지 않으니, 즉시 <b>Shift를 눌러 달리기 상태로 전환하고 학교 건물 안까지 도망쳐야</b> 사라집니다!
+    </div>
+    <p class="sub" style="margin-bottom:4px;color:#fde68a">임무: 뒷산 실종자 기록 <b>5개</b>를 모두 회수해 <b>학교 3층 교장실</b>로 돌아와 보고하세요.</p>
+    <div class="row">
+      <button class="btn red" id="btnSignClose">수칙을 숙지했다 — 뒷산으로 진입</button>
+    </div>
+  </div>
+</div>
+
+<div id="pauseModal" class="modal hide">
+  <div class="card" style="max-width:400px">
+    <h2>⏸ 일시 정지</h2>
+    <p class="sub">계속하기를 누르면 탐사를 이어갑니다.</p>
+    <div id="saveStatus"></div>
+    <div class="row">
+      <button class="btn red" id="btnResume">계속 진행하기</button>
+      <button class="btn gold" id="btnSavePause">💾 게임 저장</button>
+      <button class="btn" id="btnLoadPause">📂 불러오기</button>
+      <button class="btn" id="btnShowRules">📜 괴물 수칙</button>
+      <button class="btn" id="btnRestartAll">처음부터 다시</button>
+    </div>
+  </div>
+</div>
+
+<div id="endModal" class="modal hide">
+  <div class="card">
+    <h1 id="endTitle">사망</h1>
+    <p class="sub" id="endDesc"></p>
+    <div class="row">
+      <button class="btn gold hide" id="btnRetryChapter">🔄 정전 탈출부터 다시</button>
+      <button class="btn red" id="btnRetryMount">⛰️ 뒷산 입구부터 다시</button>
+      <button class="btn" id="btnRetrySchool">🏫 학교 1층부터 다시</button>
+    </div>
+  </div>
+</div>
+
+<div id="cutFade"></div>
+<div id="cutsceneUI" class="hide">
+  <div class="cbar top"></div>
+  <div class="cbar bot"></div>
+  <div id="cutTime">☀️ 오후 3:30 · 방과 후</div>
+  <div id="cutSub"></div>
+  <button id="btnSkipCut">⏭ 컷씬 건너뛰기 (Space)</button>
+</div>
+
+<div id="jumpscare" class="hide"><canvas id="scareCanvas"></canvas></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+
+let isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
+let phase='title';
+let missionAccepted=false,signRead=false,signAutoShown=false,cluesFound=0,eggsFound=0,playTime=0;
+let flashlightOn=true,battery=100,sprintToggle=false,sprinting=false,runDuration=0,breathT=0;
+let yaw=Math.PI*0.5,pitch=0,bobT=0,camRoll=0,stepAcc=0,lightningT=10,flashAlpha=0;
+let subTimer=0,alertTimer=0,heartT=0,spookTimer=18;
+let cutT=0,cutStage=0,cutGroup=null,cutStudents=[];
+let lockIgnoreFrames=0;
+let storyStep='mountain';
+const SAVE_KEY='ren_backmountain_save_v3';
+let alleyStage=0,hwStep=0,hwPhase=1,breakersDone=0,breakfastEaten=false;
+let alleyBlocker=null,downtownBlocker=null,shutterMesh=null,momNpc=null,dadNpc=null,breakfastGroup=null,classmatesGroup=null,snackTableGroup=null,tvScreenMesh=null;
+let alleyGhost=null,paralysisGhost=null,schoolGhost=null,homeLight=null,alleyLightObjs=[];
+let minwooNpc=null,rescueHeli=null,heliRotor=null,heliTailRotor=null,evacGroup=null,evacSoldiers=[];
+const breakers=[],lootItems=[],survMonsters=[],refugeeNpcs=[];
+let atkAnimT=0,muzzleT=0,gunMesh=null,knifeMesh=null,muzzleLight=null;
+const surv={
+  day:1,hour:9,hp:100,hunger:100,thirst:100,
+  food:1,water:1,medkit:0,ammo:0,hasKnife:false,hasGun:false,weapon:'fist',
+  heliArrived:false,spawnT:8,msgT:0,hurtCd:0
+};
+
+const keys={};
+const touchState={mx:0,my:0,joyId:null,lookId:null,lx:0,ly:0};
+
+const player={x:0,footY:0,y:1.72,z:19.5,vx:0,vz:0,r:0.58};
+const colliders=[];
+const surfaces=[];
+const clues=[];
+const easterEggs=[];
+const flickerLights=[];
+const floorLights=[[], [], []];
+const guards=[];
+let principalNpc=null,doorBlocker=null,pooledClueLight=null,cityGroup=null;
+let activeMonster=null,monsterCooldown=34;
+
+const renderer=new THREE.WebGLRenderer({antialias:!isMobile,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.05:1.35));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.06;
+document.body.prepend(renderer.domElement);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x020409);
+scene.fog=new THREE.FogExp2(0x03060c,0.022);
+
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,0.1,260);
+camera.rotation.order='YXZ';
+scene.add(camera);
+
+const ambLight=new THREE.HemisphereLight(0x223352,0x080b12,0.22);
+scene.add(ambLight);
+
+const moonLight=new THREE.DirectionalLight(0x7aa4db,0.24);
+moonLight.position.set(36,75,-45);
+moonLight.castShadow=true;
+moonLight.shadow.mapSize.set(isMobile?512:1024,isMobile?512:1024);
+moonLight.shadow.camera.left=-46;
+moonLight.shadow.camera.right=46;
+moonLight.shadow.camera.top=46;
+moonLight.shadow.camera.bottom=-46;
+moonLight.shadow.camera.near=5;
+moonLight.shadow.camera.far=170;
+moonLight.shadow.bias=-0.0006;
+moonLight.shadow.normalBias=0.04;
+scene.add(moonLight,moonLight.target);
+
+const flashSpot=new THREE.SpotLight(0xffe15a,5.8,108,Math.PI/4.5,0.68,1.3);
+flashSpot.position.set(0.08,-0.08,0.05);
+flashSpot.target.position.set(0,-0.05,-12);
+flashSpot.castShadow=true;
+flashSpot.shadow.mapSize.set(isMobile?256:512,isMobile?256:512);
+flashSpot.shadow.camera.near=0.45;
+flashSpot.shadow.camera.far=72;
+flashSpot.shadow.bias=-0.0008;
+flashSpot.shadow.normalBias=0.035;
+camera.add(flashSpot);
+camera.add(flashSpot.target);
+
+const flashFill=new THREE.PointLight(0xffdc5e,0.68,9,1.9);
+flashFill.position.set(0,-0.06,0.02);
+camera.add(flashFill);
+
+const handWeaponGroup=new THREE.Group();
+knifeMesh=new THREE.Group();
+const kHandle=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.024,0.16,8).rotateX(Math.PI/2),new THREE.MeshPhongMaterial({color:0x1f2937,shininess:15}));
+const kBlade=new THREE.Mesh(new THREE.BoxGeometry(0.012,0.045,0.34),new THREE.MeshPhongMaterial({color:0xe2e8f0,shininess:120,specular:0xffffff}));
+kBlade.position.z=-0.24;
+knifeMesh.add(kHandle,kBlade);
+knifeMesh.position.set(-0.28,-0.26,-0.46);
+knifeMesh.visible=false;
+
+gunMesh=new THREE.Group();
+const gSlide=new THREE.Mesh(new THREE.BoxGeometry(0.055,0.075,0.3),new THREE.MeshPhongMaterial({color:0x1e242e,shininess:60}));
+const gGrip=new THREE.Mesh(new THREE.BoxGeometry(0.048,0.16,0.07),new THREE.MeshPhongMaterial({color:0x11151c,shininess:20}));
+gGrip.position.set(0,-0.09,0.09);gGrip.rotation.x=0.22;
+muzzleLight=new THREE.PointLight(0xffb84d,0,12,2);
+muzzleLight.position.set(0,0.03,-0.25);
+gunMesh.add(gSlide,gGrip,muzzleLight);
+gunMesh.position.set(-0.26,-0.23,-0.46);
+gunMesh.visible=false;
+
+handWeaponGroup.add(knifeMesh,gunMesh);
+camera.add(handWeaponGroup);
+
+const torchGroup=new THREE.Group();
+const torchBody=new THREE.Mesh(new THREE.CylinderGeometry(0.032,0.036,0.28,12).rotateX(Math.PI/2),new THREE.MeshStandardMaterial({color:0x232730,roughness:0.45,metalness:0.65}));
+const torchHead=new THREE.Mesh(new THREE.CylinderGeometry(0.052,0.034,0.09,12).rotateX(Math.PI/2),new THREE.MeshStandardMaterial({color:0x424a57,roughness:0.35,metalness:0.75}));
+torchHead.position.z=-0.16;
+const torchLens=new THREE.Mesh(new THREE.CircleGeometry(0.046,14),new THREE.MeshBasicMaterial({color:0xffea75}));
+torchLens.position.z=-0.206;
+torchLens.rotation.y=Math.PI;
+const beamCone=new THREE.Mesh(
+  new THREE.ConeGeometry(1.45,8.5,18,1,true).rotateX(Math.PI/2).translate(0,0,-4.45),
+  new THREE.MeshBasicMaterial({color:0xffe478,transparent:true,opacity:0.065,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending})
+);
+torchGroup.add(torchBody,torchHead,torchLens,beamCone);
+torchGroup.position.set(0.3,-0.27,-0.48);
+camera.add(torchGroup);
+
+function isInsideSchool(x,z){
+  return x>-24.2&&x<24.2&&z>15.8&&z<40.2;
+}
+
+function isInsideHome(x,z){
+  return x>113.8&&x<130.2&&z>0.8&&z<15.2;
+}
+
+function isInsideBunker(x,z){
+  return x>44.5&&x<65.5&&z>94.2&&z<111.5;
+}
+
+function isInsideStore(x,z){
+  return (x>42&&x<62&&z>38&&z<54)||(x>96&&x<116&&z>86&&z<102);
+}
+
+function isAnyIndoor(x,z){
+  return isInsideSchool(x,z)||isInsideHome(x,z)||isInsideBunker(x,z)||isInsideStore(x,z);
+}
+
+function getTrailX(z){
+  if(z>-56)return 0;
+  return Math.sin((z+56)*0.026)*32+Math.sin((z+56)*0.062)*11;
+}
+
+function getOutdoorH(x,z){
+  if(z>-52)return 0;
+  const k=ss(-52,-82,z);
+  const slope=Math.max(0,(-52-z)*0.085);
+  const pathX=getTrailX(z);
+  const dPath=Math.abs(x-pathX);
+  const ridge=Math.sin(x*0.04+z*0.028)*4.5+Math.cos(x*0.075-z*0.04)*2.4;
+  const valley=ss(4.5,19,dPath)*(ridge+3.4);
+  return k*(slope+valley+Math.sin(z*0.045)*0.9);
+}
+
+function getWalkableY(x,z,curFootY){
+  if(isInsideHome(x,z))return 0.06;
+  let bestY=-999;
+  for(let i=0;i<surfaces.length;i++){
+    const s=surfaces[i];
+    if(x>=s.x0&&x<=s.x1&&z>=s.z0&&z<=s.z1){
+      const y=s.yFn?s.yFn(x,z):s.y;
+      if(y<=curFootY+0.88&&y>bestY)bestY=y;
+    }
+  }
+  if(bestY>-900)return bestY;
+  return getOutdoorH(x,z);
+}
+
+function makeTex(w,h,fn){
+  const c=document.createElement('canvas');
+  c.width=w;c.height=h;
+  fn(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  return t;
+}
+
+function addWall(w,h,d,x,y,z,mat,y0,y1){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  m.position.set(x,y,z);
+  scene.add(m);
+  if(y0!==false){
+    const c={type:'box',x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2};
+    if(typeof y0==='number'){c.y0=y0;c.y1=y1}
+    colliders.push(c);
+  }
+  return m;
+}
+
+function addSignPlate(text,x,y,z,rotY,bg,fg,w,h){
+  const tex=makeTex(512,128,(g,cw,ch)=>{
+    g.fillStyle=bg||'#18202c';g.fillRect(0,0,cw,ch);
+    g.strokeStyle=fg||'#e2e8f0';g.lineWidth=8;g.strokeRect(6,6,cw-12,ch-12);
+    g.fillStyle=fg||'#f8fafc';g.font='bold 52px sans-serif';g.textAlign='center';
+    g.fillText(text,cw/2,82);
+  });
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w||2.6,h||0.65),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
+  m.position.set(x,y,z);m.rotation.y=rotY||0;
+  scene.add(m);
+  return m;
+}
+
+function buildHuman(cfg){
+  const g=new THREE.Group();
+  const suitM=new THREE.MeshPhongMaterial({color:cfg.suit,shininess:8});
+  const pantsM=new THREE.MeshPhongMaterial({color:cfg.pants,shininess:6});
+  const skinM=new THREE.MeshPhongMaterial({color:0xe5bfa0,shininess:8});
+  const hairM=new THREE.MeshPhongMaterial({color:cfg.hair||0x1c1c20,shininess:10});
+
+  const legL=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.82,0.24),pantsM);legL.position.set(-0.15,0.41,0);g.add(legL);
+  const legR=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.82,0.24),pantsM);legR.position.set(0.15,0.41,0);g.add(legR);
+  const torso=new THREE.Mesh(new THREE.BoxGeometry(0.56,0.72,0.3),suitM);torso.position.set(0,1.16,0);g.add(torso);
+  const shirt=new THREE.Mesh(new THREE.BoxGeometry(0.18,0.34,0.31),new THREE.MeshPhongMaterial({color:0xf1f5f9,shininess:8}));shirt.position.set(0,1.3,0.01);g.add(shirt);
+  if(cfg.tie){
+    const tie=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.32,0.32),new THREE.MeshPhongMaterial({color:cfg.tie,shininess:8}));tie.position.set(0,1.25,0.015);g.add(tie);
+  }
+  const armL=new THREE.Mesh(new THREE.BoxGeometry(0.18,0.68,0.2),suitM);armL.position.set(-0.38,1.14,0);g.add(armL);
+  const armR=new THREE.Mesh(new THREE.BoxGeometry(0.18,0.68,0.2),suitM);armR.position.set(0.38,1.14,0);g.add(armR);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.21,10,10),skinM);head.position.set(0,1.72,0);g.add(head);
+  const hair=new THREE.Mesh(new THREE.SphereGeometry(0.22,10,8,0,Math.PI*2,0,Math.PI*0.58),hairM);hair.position.set(0,1.75,-0.02);g.add(hair);
+
+  if(cfg.bag){
+    const bag=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.46,0.18),new THREE.MeshPhongMaterial({color:cfg.bag,shininess:8}));
+    bag.position.set(0,1.18,-0.22);g.add(bag);
+  }
+  if(cfg.cap){
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.23,0.12,10),new THREE.MeshPhongMaterial({color:0x10203a,shininess:10}));cap.position.set(0,1.9,0);g.add(cap);
+    const brim=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.03,0.22),new THREE.MeshPhongMaterial({color:0x0b1526,shininess:10}));brim.position.set(0,1.85,0.15);g.add(brim);
+    const badge=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.08,0.02),new THREE.MeshBasicMaterial({color:0xfacc15}));badge.position.set(0.16,1.33,0.16);g.add(badge);
+  }
+  if(cfg.glasses){
+    const gm=new THREE.MeshBasicMaterial({color:0x111827});
+    [-0.08,0.08].forEach(gx=>{
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(0.05,0.01,6,10),gm);rim.position.set(gx,1.72,0.19);g.add(rim);
+    });
+  }
+  if(cfg.torch){
+    armR.rotation.x=-0.95;
+    armR.position.set(0.36,1.22,0.24);
+    const tMesh=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.035,0.24,8).rotateX(Math.PI/2),new THREE.MeshPhongMaterial({color:0x1f2937,shininess:20}));
+    tMesh.position.set(0.36,1.22,0.52);g.add(tMesh);
+    const tCone=new THREE.Mesh(new THREE.ConeGeometry(1.1,6.5,10,1,true).rotateX(-Math.PI/2).translate(0,0,3.4),new THREE.MeshBasicMaterial({color:0xffe484,transparent:true,opacity:0.13,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+    tCone.position.set(0.36,1.22,0.62);g.add(tCone);
+  }
+  g.userData={legL,legR,armL,armR};
+  return g;
+}
+
+function buildSchoolInterior(){
+  const tileTex=makeTex(128,128,(g,w,h)=>{
+    g.fillStyle='#3b4048';g.fillRect(0,0,w,h);
+    g.fillStyle='#454b54';g.fillRect(0,0,64,64);g.fillRect(64,64,64,64);
+    g.strokeStyle='#242830';g.lineWidth=2;g.strokeRect(0,0,64,64);g.strokeRect(64,64,64,64);
+  });
+  tileTex.repeat.set(20,10);
+  const floorMat=new THREE.MeshPhongMaterial({map:tileTex,shininess:14,specular:0x22262e});
+
+  const wallTex=makeTex(128,128,(g,w,h)=>{
+    g.fillStyle='#96948a';g.fillRect(0,0,w,h*0.58);
+    g.fillStyle='#4f6158';g.fillRect(0,h*0.58,w,h*0.42);
+    g.fillStyle='#35423b';g.fillRect(0,h*0.56,w,4);
+    g.fillStyle='rgba(0,0,0,0.08)';for(let i=0;i<160;i++)g.fillRect(Math.random()*w,Math.random()*h,2,3);
+  });
+  wallTex.repeat.set(4,1);
+  const inWallMat=new THREE.MeshPhongMaterial({map:wallTex,shininess:6,specular:0x181818});
+
+  const extTex=makeTex(256,256,(g,w,h)=>{
+    g.fillStyle='#4b453f';g.fillRect(0,0,w,h);
+    g.fillStyle='#3a3530';for(let y=0;y<h;y+=16)g.fillRect(0,y,w,2);
+    for(let y=0;y<h;y+=16)for(let x=(y%32?0:16);x<w;x+=32)g.fillRect(x,y,2,16);
+  });
+  extTex.repeat.set(8,3);
+  const extMat=new THREE.MeshPhongMaterial({map:extTex,shininess:5,specular:0x141414});
+  const ceilMat=new THREE.MeshPhongMaterial({color:0x2b3038,shininess:4});
+  const stepMat=new THREE.MeshPhongMaterial({color:0x595d66,shininess:8});
+  const woodMat=new THREE.MeshPhongMaterial({color:0x5a3c24,shininess:10});
+  const darkWoodMat=new THREE.MeshPhongMaterial({color:0x3c2415,shininess:12});
+  const lockerMat=new THREE.MeshPhongMaterial({color:0x4b5563,shininess:16});
+  const railMat=new THREE.MeshPhongMaterial({color:0x788292,shininess:20});
+
+  surfaces.push({x0:-24,x1:24,z0:16,z1:40,y:0});
+  surfaces.push({x0:-23.5,x1:-19.5,z0:23.8,z1:34.2,yFn:(x,z)=>clamp((z-24)/10,0,1)*2.25});
+  surfaces.push({x0:-23.5,x1:-15.5,z0:34.0,z1:39.8,y:2.25});
+  surfaces.push({x0:-19.5,x1:-15.5,z0:23.8,z1:34.2,yFn:(x,z)=>2.25+clamp((34-z)/10,0,1)*2.25});
+
+  surfaces.push({x0:-24,x1:24,z0:16,z1:24.1,y:4.5});
+  surfaces.push({x0:-15.5,x1:24,z0:24.0,z1:40,y:4.5});
+  surfaces.push({x0:19.5,x1:23.5,z0:23.8,z1:34.2,yFn:(x,z)=>4.5+clamp((z-24)/10,0,1)*2.25});
+  surfaces.push({x0:15.5,x1:23.5,z0:34.0,z1:39.8,y:6.75});
+  surfaces.push({x0:15.5,x1:19.5,z0:23.8,z1:34.2,yFn:(x,z)=>6.75+clamp((34-z)/10,0,1)*2.25});
+
+  surfaces.push({x0:-24,x1:24,z0:16,z1:24.1,y:9.0});
+  surfaces.push({x0:-24,x1:15.5,z0:24.0,z1:40,y:9.0});
+
+  const slab=(w,d,x,y,z,mat)=>{
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,0.26,d),mat||floorMat);
+    m.position.set(x,y-0.13,z);
+    scene.add(m);
+  };
+  slab(48,24,0,0,28,floorMat);
+  slab(48,8,0,4.5,20,floorMat);
+  slab(39.5,16,4.25,4.5,32,floorMat);
+  slab(48,8,0,9.0,20,floorMat);
+  slab(39.5,16,-4.25,9.0,32,floorMat);
+  slab(48.8,24.8,0,13.65,28,ceilMat);
+
+  addWall(48,13.6,0.5,0,6.8,40,extMat,0,14);
+  addWall(0.5,13.6,24,-24,6.8,28,extMat,0,14);
+  addWall(0.5,13.6,24,24,6.8,28,extMat,0,14);
+
+  addWall(21.4,4.5,0.5,-13.3,2.25,16,extMat,0,4.5);
+  addWall(21.4,4.5,0.5,13.3,2.25,16,extMat,0,4.5);
+  addWall(5.6,1.1,0.5,0,3.95,16,extMat,false);
+  addWall(48,4.5,0.5,0,6.75,16,extMat,4.5,9.0);
+  addWall(48,4.5,0.5,0,11.25,16,extMat,9.0,13.5);
+
+  const glassDark=new THREE.MeshBasicMaterial({color:0x0f1826,transparent:true,opacity:0.85});
+  const glassLit=new THREE.MeshBasicMaterial({color:0xffdd78});
+  for(let fl=0;fl<3;fl++){
+    const wy=fl*4.5+2.3;
+    for(let wx=-20;wx<=20;wx+=5){
+      if(fl===0&&Math.abs(wx)<4)continue;
+      const isPrincipalWin=(fl===2&&wx>=-12&&wx<=1);
+      const wm=new THREE.Mesh(new THREE.PlaneGeometry(3.4,2.2),isPrincipalWin?glassLit:glassDark);
+      wm.position.set(wx,wy,15.72);wm.rotation.y=Math.PI;scene.add(wm);
+    }
+  }
+
+  addWall(11,0.7,5.2,0,4.4,13.5,new THREE.MeshPhongMaterial({color:0x363d48,shininess:8}),false);
+  [-4.8,4.8].forEach(px=>addWall(0.6,4.4,0.6,px,2.2,11.4,new THREE.MeshPhongMaterial({color:0x4b5563,shininess:8}),0,4.5));
+  addSignPlate('고양 뒷산중학교 본관',0,5.3,15.65,Math.PI,'#1e293b','#e2e8f0',8.4,1.4);
+
+  const doorGlass=new THREE.Mesh(new THREE.BoxGeometry(5.2,3.4,0.14),new THREE.MeshBasicMaterial({color:0x7dd3fc,transparent:true,opacity:0.18}));
+  doorGlass.position.set(0,1.7,16);scene.add(doorGlass);
+  const shutterTex=makeTex(128,128,(g,w,h)=>{
+    g.fillStyle='#3b424c';g.fillRect(0,0,w,h);
+    g.fillStyle='#242930';for(let y=0;y<h;y+=14)g.fillRect(0,y,w,4);
+    g.fillStyle='#ef4444';g.fillRect(10,50,w-20,26);
+    g.fillStyle='#fff';g.font='bold 18px sans-serif';g.textAlign='center';
+    g.fillText('LOCKED',w/2,69);
+  });
+  shutterMesh=new THREE.Mesh(new THREE.BoxGeometry(5.5,3.6,0.28),new THREE.MeshPhongMaterial({map:shutterTex,shininess:22}));
+  shutterMesh.position.set(0,1.8,16);
+  shutterMesh.visible=false;
+  scene.add(shutterMesh);
+  doorBlocker={type:'box',x0:-2.7,x1:2.7,z0:15.6,z1:16.4,y0:0,y1:4.2};
+  colliders.push(doorBlocker);
+
+  const buildStairSet=(baseX,baseY,flip)=>{
+    const s1X=flip?baseX+2:baseX-2;
+    const s2X=flip?baseX-2:baseX+2;
+    for(let i=0;i<14;i++){
+      const sy=baseY+(i+0.5)*(2.25/14),sz=24.35+i*(9.7/14);
+      const st=new THREE.Mesh(new THREE.BoxGeometry(3.8,0.22,0.76),stepMat);
+      st.position.set(s1X,sy,sz);scene.add(st);
+    }
+    const land=new THREE.Mesh(new THREE.BoxGeometry(8.0,0.28,5.8),stepMat);
+    land.position.set(baseX,baseY+2.12,36.9);scene.add(land);
+    for(let i=0;i<14;i++){
+      const sy=baseY+2.25+(i+0.5)*(2.25/14),sz=33.65-i*(9.7/14);
+      const st=new THREE.Mesh(new THREE.BoxGeometry(3.8,0.22,0.76),stepMat);
+      st.position.set(s2X,sy,sz);scene.add(st);
+    }
+    addWall(0.3,4.5,10.0,baseX,baseY+2.25,29.0,inWallMat,baseY,baseY+4.5);
+    addWall(4.0,4.4,0.4,s2X,baseY+2.2,23.6,inWallMat,baseY,baseY+2.2);
+    addWall(4.0,1.2,0.22,s1X,baseY+5.1,23.85,railMat,baseY+4.5,baseY+9.0);
+  };
+  buildStairSet(-19.5,0,false);
+  buildStairSet(19.5,4.5,true);
+
+  addWall(0.4,9.0,16.5,-15.5,4.5,31.75,inWallMat,0,9.0);
+  addWall(0.4,9.0,16.5,15.5,9.0,31.75,inWallMat,4.5,13.5);
+
+  addWall(6.3,4.5,0.35,-12.35,2.25,23.6,inWallMat,0,4.5);
+  addWall(13.4,4.5,0.35,0.3,2.25,23.6,inWallMat,0,4.5);
+  addWall(14.2,4.5,0.35,16.9,2.25,23.6,inWallMat,0,4.5);
+  addWall(0.35,4.5,16.4,0,2.25,31.8,inWallMat,0,4.5);
+
+  addWall(6.3,4.5,0.35,-12.35,6.75,23.6,inWallMat,4.5,9.0);
+  addWall(12.8,4.5,0.35,0,6.75,23.6,inWallMat,4.5,9.0);
+  addWall(6.3,4.5,0.35,12.35,6.75,23.6,inWallMat,4.5,9.0);
+  addWall(0.35,4.5,16.4,0,6.75,31.8,inWallMat,4.5,9.0);
+
+  addWall(10.0,4.5,0.35,-19.0,11.25,23.6,inWallMat,9.0,13.5);
+  addWall(6.2,4.5,0.35,-10.9,11.25,23.6,inWallMat,9.0,13.5);
+  addWall(6.2,4.5,0.35,-1.1,11.25,23.6,inWallMat,9.0,13.5);
+  addWall(13.5,4.5,0.35,8.75,11.25,23.6,inWallMat,9.0,13.5);
+  addWall(0.35,4.5,16.4,-14,11.25,31.8,inWallMat,9.0,13.5);
+  addWall(0.35,4.5,16.4,2,11.25,31.8,inWallMat,9.0,13.5);
+
+  addSignPlate('▲ 2층 올라가는 계단',-21.5,3.5,23.3,Math.PI,'#0f3b28','#6ee7b7',3.4,0.72);
+  addSignPlate('1-1 교실 (내 반)',-7.8,3.4,23.3,Math.PI,'#1e293b','#fde68a',2.6,0.55);
+  addSignPlate('숙직실 · 행정실',8.4,3.4,23.3,Math.PI,'#1e293b','#e2e8f0',2.8,0.52);
+  addSignPlate('▲ 3층 (교장실) 계단',21.5,8.0,23.3,Math.PI,'#0f3b28','#6ee7b7',3.6,0.72);
+  addSignPlate('2-1 교실',-7.8,7.9,23.3,Math.PI,'#1e293b','#e2e8f0',2.0,0.52);
+  addSignPlate('2-2 교실',7.8,7.9,23.3,Math.PI,'#1e293b','#e2e8f0',2.0,0.52);
+  addSignPlate('★ 교장실 (Principal) ★',-6.0,12.5,23.3,Math.PI,'#451a03','#fde047',4.2,0.82);
+
+  for(let fl=0;fl<3;fl++){
+    const fy=fl*4.5;
+    [-12,0,12].forEach(lx=>{
+      const tube=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.08,0.22),new THREE.MeshBasicMaterial({color:0xdbeafe}));
+      tube.position.set(lx,fy+4.32,19.8);scene.add(tube);
+    });
+    const flLight=new THREE.PointLight(0xbfd7ff,0.95,28,1.5);
+    flLight.position.set(0,fy+4.0,19.8);
+    scene.add(flLight);
+    floorLights[fl].push({light:flLight,base:0.95});
+    flickerLights.push({light:flLight,base:0.95,speed:9+fl*3,floor:fl});
+  }
+
+  [-11,11].forEach(sx=>addWall(6.5,1.3,0.9,sx,0.65,16.8,lockerMat,0,4.5));
+  [-11,11].forEach(sx=>addWall(6.0,1.7,0.7,sx,5.35,16.8,lockerMat,4.5,9.0));
+  addSignPlate('⚠️ 실종 학생 수색 공고',-3.6,2.2,23.35,Math.PI,'#2b1215','#fca5a5',2.6,1.35);
+
+  const deskInst=new THREE.InstancedMesh(new THREE.BoxGeometry(1.1,0.74,0.65),woodMat,36);
+  const oD=new THREE.Object3D();
+  let dk=0;
+  [[-7.8,0,31.5],[-7.8,4.5,31.5],[7.8,4.5,31.5]].forEach(([cx,cy,cz])=>{
+    const cb=new THREE.Mesh(new THREE.BoxGeometry(5.4,1.6,0.12),new THREE.MeshPhongMaterial({color:0x1b4332,shininess:5}));
+    cb.position.set(cx,cy+2.1,cz+7.4);scene.add(cb);
+    for(let r=0;r<3;r++)for(let c=-1;c<=1;c++){
+      oD.position.set(cx+c*2.8,cy+0.37,cz-1.8+r*2.8);oD.updateMatrix();
+      deskInst.setMatrixAt(dk++,oD.matrix);
+    }
+  });
+  deskInst.count=dk;
+  scene.add(deskInst);
+
+  const eggSpecs=[
+    {id:'pencil',name:'내 잃어버린 필통',x:-5.0,y:0.78,z:32.5,floorY:0,col:0x38bdf8,sz:[0.34,0.1,0.14],
+     msg:'✏️ [이스터에그] 1-1 교실 내 책상 위에서 아끼던 파란 필통을 되찾았다! 이걸 찾으러 밤중에 왔다가 큰일에 휘말렸네...'},
+    {id:'kart',name:'수상한 빨간 미니 드리프트카',x:-10.6,y:0.8,z:29.7,floorY:0,col:0xff4d36,sz:[0.32,0.14,0.52],
+     msg:'🏎️ [이스터에그] "REN DRIFT RACING — 서부의 무법자 협곡 신기록!"이라고 적힌 작은 미니카 피규어를 발견했다!'},
+    {id:'globe',name:'미니 세계 정복 지도책',x:-7.8,y:5.28,z:35.3,floorY:4.5,col:0x22c55e,sz:[0.42,0.08,0.32],
+     msg:'🌍 [이스터에그] 2-1 교실 뒤편에 "렌: 세계의 지배자 — 그린란드는 덴마크 땅!"이라 적힌 지도책이 놓여 있다!'},
+    {id:'diary',name:'2-2 교실의 붉은 낙서 노트',x:10.6,y:5.28,z:32.5,floorY:4.5,col:0xef4444,sz:[0.36,0.06,0.46],
+     msg:'📓 [이스터에그] "작귀는 절대 뒤를 돌아보지 않는다. 보랏빛 눈이 보이면 학교 안까지 죽을힘을 다해 뛰어라..."'}
+  ];
+  eggSpecs.forEach(es=>{
+    const m=new THREE.Mesh(new THREE.BoxGeometry(es.sz[0],es.sz[1],es.sz[2]),new THREE.MeshBasicMaterial({color:es.col}));
+    m.position.set(es.x,es.y,es.z);scene.add(m);
+    const halo=new THREE.Mesh(new THREE.RingGeometry(0.18,0.28,14).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:es.col,transparent:true,opacity:0.55,side:THREE.DoubleSide}));
+    halo.position.set(es.x,es.y-0.02,es.z);scene.add(halo);
+    easterEggs.push({...es,mesh:m,halo,found:false});
+  });
+
+  const carpet=new THREE.Mesh(new THREE.PlaneGeometry(14.8,14.8),new THREE.MeshPhongMaterial({color:0x5e1920,shininess:4}));
+  carpet.rotation.x=-Math.PI/2;carpet.position.set(-6,9.02,31.8);scene.add(carpet);
+
+  addWall(3.8,0.86,1.6,-6,9.43,33.6,darkWoodMat,9.0,13.5);
+  const lampBase=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.2,0.55,8),new THREE.MeshPhongMaterial({color:0xb45309,shininess:20}));
+  lampBase.position.set(-4.6,10.12,33.3);scene.add(lampBase);
+  const lampShade=new THREE.Mesh(new THREE.ConeGeometry(0.3,0.34,10),new THREE.MeshBasicMaterial({color:0xffe484}));
+  lampShade.position.set(-4.6,10.45,33.3);scene.add(lampShade);
+
+  const pLight=new THREE.PointLight(0xffcf75,3.4,26,1.3);
+  pLight.position.set(-6,12.6,31.8);scene.add(pLight);
+  floorLights[2].push({light:pLight,base:3.4});
+  const pCeilLamp=new THREE.Mesh(new THREE.BoxGeometry(2.6,0.12,1.2),new THREE.MeshBasicMaterial({color:0xfff2b2}));
+  pCeilLamp.position.set(-6,13.35,31.2);scene.add(pCeilLamp);
+
+  const bookTex=makeTex(128,128,(g,w,h)=>{
+    g.fillStyle='#3b2415';g.fillRect(0,0,w,h);
+    const cols=['#991b1b','#1e3a8a','#14532d','#92400e','#4c1d95','#64748b'];
+    for(let r=0;r<4;r++){
+      g.fillStyle='#24140a';g.fillRect(4,r*32+26,w-8,5);
+      for(let x=6;x<w-10;x+=11){
+        g.fillStyle=cols[(x+r)%cols.length];g.fillRect(x,r*32+5,8,21);
+      }
+    }
+  });
+  const shelfMat=new THREE.MeshPhongMaterial({map:bookTex,shininess:6});
+  addWall(0.9,3.2,6.4,-13.3,10.6,32.0,shelfMat,9.0,13.5);
+  addWall(4.8,3.2,0.9,-6,10.6,39.2,shelfMat,9.0,13.5);
+  addWall(1.2,0.9,4.2,0.8,9.45,31.5,new THREE.MeshPhongMaterial({color:0x3f2318,shininess:6}),9.0,13.5);
+  addWall(1.4,0.52,2.4,-1.0,9.26,31.5,darkWoodMat,9.0,13.5);
+  addSignPlate('성실 · 정직 · 용기',-6,12.5,39.65,Math.PI,'#3b2210','#fde68a',4.2,0.9);
+
+  principalNpc=buildHuman({suit:0x1e2430,pants:0x141820,tie:0xb91c1c,hair:0x9ca3af,glasses:true});
+  principalNpc.position.set(-6,9.0,35.2);
+  principalNpc.rotation.y=Math.PI;
+  scene.add(principalNpc);
+
+  const g1=buildHuman({suit:0x1b3358,pants:0x111a2b,tie:0x0f172a,cap:true,torch:true});
+  g1.position.set(-8,0,19.5);
+  scene.add(g1);
+  guards.push({
+    name:'김 경비원 (1층 순찰)',mesh:g1,y:0,z:19.5,x:-8,minX:-14,maxX:18,dir:1,speed:1.95,wait:0,
+    lines:[
+      '필통을 찾으러 이 밤에 온 건가? 1-1 교실도 잠겨 있지 않으니 들러보게. 그보다 3층 교장 선생님께서 자네를 급히 찾으시네!',
+      '서쪽 계단으로 2층에 올라간 뒤, 동쪽 계단으로 3층 교장실에 가면 된다네.',
+      '뒷산 쪽에서 아주 빠른 발소리가 들렸어... 작귀가 나타나면 무조건 학교 안까지 뛰어 들어오게!'
+    ]
+  });
+
+  const g2=buildHuman({suit:0x1b3358,pants:0x111a2b,tie:0x0f172a,cap:true,torch:true});
+  g2.position.set(6,4.5,19.5);
+  scene.add(g2);
+  guards.push({
+    name:'박 경비원 (2층 순찰)',mesh:g2,y:4.5,z:19.5,x:6,minX:-14,maxX:14,dir:-1,speed:1.75,wait:0,
+    lines:[
+      '학교 뒤편 도시는 저렇게 환한데… 운동장 너머 뒷산만 칠흑같이 어둡구먼.',
+      '동쪽 끝 계단으로 올라가면 바로 불 켜진 3층 교장실이네.',
+      '2층 교실들에도 애들이 놓고 간 재미있는 물건들이 남아 있더군.'
+    ]
+  });
+
+  classmatesGroup=new THREE.Group();
+  [[-10.6,29.8],[-7.8,29.8],[-5.0,29.8],[-10.6,32.6],[-7.8,32.6]].forEach(([sx,sz],idx)=>{
+    const st=buildHuman({suit:0x1e3a5f,pants:0x27272a,tie:0xdc2626});
+    st.position.set(sx,0,sz);
+    st.rotation.y=0;
+    classmatesGroup.add(st);
+  });
+  const teacher=buildHuman({suit:0x374151,pants:0x1f2937,tie:0x2563eb,glasses:true});
+  teacher.position.set(-7.8,0,37.8);
+  teacher.rotation.y=Math.PI;
+  classmatesGroup.add(teacher);
+  classmatesGroup.visible=false;
+  scene.add(classmatesGroup);
+
+  const breakerDefs=[
+    {name:'1층 숙직실 비상 차단기',x:11.2,y:0,z:30.2,room:'1층 숙직실'},
+    {name:'2층 2-2 교실 비상 차단기',x:7.8,y:4.5,z:35.8,room:'2층 2-2 교실'},
+    {name:'3층 교장실 비상 차단기',x:-10.2,y:9.0,z:27.8,room:'3층 교장실'}
+  ];
+  breakerDefs.forEach(bd=>{
+    const grp=new THREE.Group();
+    grp.position.set(bd.x,bd.y+1.4,bd.z);
+    const box=new THREE.Mesh(new THREE.BoxGeometry(0.65,0.9,0.28),new THREE.MeshPhongMaterial({color:0x334155,shininess:20}));
+    const led=new THREE.Mesh(new THREE.SphereGeometry(0.11,8,8),new THREE.MeshBasicMaterial({color:0xff2222}));
+    led.position.set(0,0.25,0.17);
+    const lever=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.42,0.12),new THREE.MeshBasicMaterial({color:0xfacc15}));
+    lever.position.set(0,-0.1,0.18);lever.rotation.x=-0.5;
+    const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.18,2.6,6,1,true),new THREE.MeshBasicMaterial({color:0xff3b3b,transparent:true,opacity:0.24,side:THREE.DoubleSide,depthWrite:false}));
+    beam.position.set(0,0.2,0);
+    grp.add(box,led,lever,beam);
+    grp.visible=false;
+    scene.add(grp);
+    breakers.push({...bd,grp,led,lever,beam,done:false});
+  });
+}
+
+function buildBrightCity(){
+  cityGroup=new THREE.Group();
+
+  const shopTex=makeTex(128,128,(g,w,h)=>{
+    g.fillStyle='#59554e';g.fillRect(0,0,w,h);
+    g.fillStyle='#fde68a';g.fillRect(8,78,w-16,42);
+    g.fillStyle='#dc2626';g.fillRect(4,56,w-8,20);
+    g.fillStyle='#fef08a';g.fillRect(14,14,34,26);g.fillRect(78,14,34,26);
+  });
+  const houseTex=makeTex(128,128,(g,w,h)=>{
+    g.fillStyle='#8c5a44';g.fillRect(0,0,w,h);
+    g.fillStyle='#704431';for(let y=0;y<h;y+=16)g.fillRect(0,y,w,2);
+    g.fillStyle='#ffe79e';g.fillRect(18,24,30,30);g.fillRect(78,24,30,30);
+    g.fillStyle='#fed7aa';g.fillRect(18,76,30,28);g.fillRect(78,76,30,28);
+  });
+  const aptTex=makeTex(128,256,(g,w,h)=>{
+    g.fillStyle='#9ea6b2';g.fillRect(0,0,w,h);
+    for(let y=12;y<h-16;y+=36){
+      g.fillStyle='#64748b';g.fillRect(6,y+24,w-12,6);
+      for(let x=12;x<w-12;x+=36){
+        g.fillStyle=Math.random()<0.62?'#ffea96':'#1f2937';
+        g.fillRect(x,y,24,22);
+      }
+    }
+  });
+
+  const shopMat=new THREE.MeshBasicMaterial({map:shopTex,fog:false});
+  const houseMat=new THREE.MeshBasicMaterial({map:houseTex,fog:false});
+  const aptMat=new THREE.MeshBasicMaterial({map:aptTex,fog:false});
+  const roofMat=new THREE.MeshBasicMaterial({color:0x4a352a,fog:false});
+
+  const shopInst=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),shopMat,45);
+  const houseInst=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),houseMat,55);
+  const roofInst=new THREE.InstancedMesh(new THREE.ConeGeometry(0.75,1,4).rotateY(Math.PI/4),roofMat,55);
+  const aptInst=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),aptMat,24);
+
+  const o=new THREE.Object3D(),c=new THREE.Color();
+  const streetLights=[];
+  let si=0,hi=0,ai=0;
+
+  for(let n=0;n<220;n++){
+    let x,z;
+    const zone=n%3;
+    if(zone===0){
+      x=(Math.random()-0.5)*280;
+      z=54+Math.random()*95;
+    }else if(zone===1){
+      x=-62-Math.random()*95;
+      z=-24+Math.random()*130;
+    }else{
+      x=52+Math.random()*110;
+      z=-26+Math.random()*115;
+    }
+    if(x>34&&x<136&&z>-4&&z<22)continue;
+
+    if(n%5===0&&ai<24){
+      const w=22+Math.random()*10,d=10+Math.random()*4,h=15+Math.random()*7;
+      o.position.set(x,h/2-0.5,z);o.scale.set(w,h,d);o.rotation.set(0,(Math.random()<0.5?0:Math.PI/2),0);o.updateMatrix();
+      aptInst.setMatrixAt(ai,o.matrix);
+      c.setHex([0xe2e8f0,0xf1e6d8,0xdbe4ee][ai%3]);
+      aptInst.setColorAt(ai,c);
+      ai++;
+    }else if(n%2===0&&si<45){
+      const w=10+Math.random()*7,d=9+Math.random()*6,h=7.5+Math.random()*4.5;
+      o.position.set(x,h/2-0.4,z);o.scale.set(w,h,d);o.rotation.set(0,0,0);o.updateMatrix();
+      shopInst.setMatrixAt(si,o.matrix);
+      c.setHex([0xffffff,0xffe4d6,0xe0f2fe,0xfef9c3][si%4]);
+      shopInst.setColorAt(si,c);
+      streetLights.push(x,h+0.8,z);
+      si++;
+    }else if(hi<55){
+      const w=8+Math.random()*5,d=8+Math.random()*5,h=5.2+Math.random()*3.2;
+      o.position.set(x,h/2-0.3,z);o.scale.set(w,h,d);o.rotation.set(0,0,0);o.updateMatrix();
+      houseInst.setMatrixAt(hi,o.matrix);
+      c.setHex([0xf5e6d8,0xe8d5c8,0xf2efe9,0xdfcbb8][hi%4]);
+      houseInst.setColorAt(hi,c);
+      o.position.set(x,h+1.3,z);o.scale.set(w*1.12,2.8,d*1.12);o.updateMatrix();
+      roofInst.setMatrixAt(hi,o.matrix);
+      hi++;
+    }
+  }
+  shopInst.count=si;houseInst.count=hi;roofInst.count=hi;aptInst.count=ai;
+  cityGroup.add(shopInst,houseInst,roofInst,aptInst);
+
+  const gGeo=new THREE.BufferGeometry();
+  gGeo.setAttribute('position',new THREE.Float32BufferAttribute(streetLights,3));
+  cityGroup.add(new THREE.Points(gGeo,new THREE.PointsMaterial({color:0xffe484,size:4.2,sizeAttenuation:false,fog:false})));
+  scene.add(cityGroup);
+
+  buildAlleyAndHome();
+}
+
+function buildAlleyAndHome(){
+  const shopWall=new THREE.MeshPhongMaterial({color:0x57534e,shininess:8});
+  const brickWall=new THREE.MeshPhongMaterial({color:0x7c4a38,shininess:6});
+  const poleM=new THREE.MeshPhongMaterial({color:0x3f4756,shininess:10});
+
+  addSignPlate('🏘️ 집으로 가는 동네 골목',38.4,4.2,8,Math.PI/2,'#1e293b','#fde68a',5.6,1.1);
+  alleyBlocker={type:'box',x0:37.5,x1:38.5,z0:4.2,z1:11.8,y0:0,y1:4.2};
+  colliders.push(alleyBlocker);
+
+  const signNames=['24시 편의점','행복 문구점','시내 진입로','우리 세탁소','동네 슈퍼','별빛 카페'];
+  const signCols=['#1d4ed8','#b91c1c','#d97706','#047857','#6d28d9','#0f766e'];
+  for(let k=0;k<6;k++){
+    const bx=45+k*11.5;
+    addWall(10.6,8.2,6.5,bx,4.1,0.2,k%2?shopWall:brickWall,0,9);
+    if(k!==2){
+      addWall(10.6,7.4,6.5,bx,3.7,15.8,k%2?brickWall:shopWall,0,9);
+    }else{
+      addSignPlate('▼ 시내 생존 구역 (식료품점 · 피난민 · 지하창고) ▼',bx,4.6,13.6,Math.PI,'#7f1d1d','#fde047',7.8,1.1);
+      downtownBlocker={type:'box',x0:bx-5.6,x1:bx+5.6,z0:12.6,z1:14.2,y0:0,y1:4.2};
+      colliders.push(downtownBlocker);
+    }
+    addSignPlate(signNames[k],bx,3.6,3.52,0,signCols[k],'#fef9c3',4.2,0.9);
+    if(k%2===1){
+      const lx=bx+4.5,lz=4.2;
+      const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.12,5.8,6),poleM);
+      pole.position.set(lx,2.9,lz);scene.add(pole);
+      const bulb=new THREE.Mesh(new THREE.BoxGeometry(0.65,0.2,0.35),new THREE.MeshBasicMaterial({color:0xffe494}));
+      bulb.position.set(lx,5.8,lz);scene.add(bulb);
+      alleyLightObjs.push({bulb,on:true});
+    }
+  }
+
+  const woodFloorTex=makeTex(256,256,(g,w,h)=>{
+    g.fillStyle='#8c6239';g.fillRect(0,0,w,h);
+    for(let y=0;y<h;y+=32){
+      g.fillStyle=y%64?'#7d5530':'#966b41';
+      g.fillRect(0,y,w,30);
+      g.fillStyle='#5c3a1e';
+      g.fillRect(0,y+30,w,2);
+      for(let x=(y%64?24:0);x<w;x+=96)g.fillRect(x,y,2,32);
+    }
+  });
+  woodFloorTex.repeat.set(5,4);
+  const homeFloor=new THREE.MeshPhongMaterial({map:woodFloorTex,shininess:24,specular:0x332418});
+
+  const wallPaperTex=makeTex(128,128,(g,w,h)=>{
+    g.fillStyle='#e6dcc8';g.fillRect(0,0,w,h*0.86);
+    g.fillStyle='#dfd2b8';for(let x=0;x<w;x+=16)g.fillRect(x,0,4,h*0.86);
+    g.fillStyle='#6b4c35';g.fillRect(0,h*0.86,w,h*0.14);
+  });
+  wallPaperTex.repeat.set(5,1);
+  const homeWall=new THREE.MeshPhongMaterial({map:wallPaperTex,shininess:6});
+  const homeExt=new THREE.MeshPhongMaterial({color:0x8a5c46,shininess:6});
+  const darkWood=new THREE.MeshPhongMaterial({color:0x4a2e1b,shininess:14});
+  const sofaMat=new THREE.MeshPhongMaterial({color:0x3b4d63,shininess:8});
+  const bedMat=new THREE.MeshPhongMaterial({color:0x2b5a8a,shininess:8});
+  const kitchenMat=new THREE.MeshPhongMaterial({color:0xdce2ea,shininess:28});
+
+  const hFloor=new THREE.Mesh(new THREE.BoxGeometry(16.2,0.22,14.2),homeFloor);
+  hFloor.position.set(122,-0.05,8);scene.add(hFloor);
+  const hCeil=new THREE.Mesh(new THREE.BoxGeometry(16.6,0.3,14.6),new THREE.MeshPhongMaterial({color:0xd8d4ca,shininess:4}));
+  hCeil.position.set(122,4.05,8);scene.add(hCeil);
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(12.2,4.2,4).rotateY(Math.PI/4),new THREE.MeshPhongMaterial({color:0x5c3424,shininess:8}));
+  roof.scale.set(1.15,1,1.0);roof.position.set(122,6.2,8);scene.add(roof);
+
+  addWall(16.2,4.0,0.35,122,2.0,1.0,homeWall,0,4.5);
+  addWall(16.2,4.0,0.35,122,2.0,15.0,homeWall,0,4.5);
+  addWall(0.35,4.0,14.2,130.0,2.0,8.0,homeWall,0,4.5);
+  addWall(0.35,4.0,5.4,114.0,2.0,3.7,homeExt,0,4.5);
+  addWall(0.35,4.0,5.4,114.0,2.0,12.3,homeExt,0,4.5);
+  addWall(0.35,1.0,3.4,114.0,3.5,8.0,homeExt,false);
+  addSignPlate('🏠 우리 집',113.72,3.4,8.0,-Math.PI/2,'#451a03','#fde68a',2.8,0.65);
+
+  addWall(0.3,4.0,5.4,122.6,2.0,3.7,homeWall,0,4.5);
+  addWall(0.3,4.0,5.4,122.6,2.0,12.3,homeWall,0,4.5);
+  addWall(0.3,1.0,3.4,122.6,3.5,8.0,homeWall,false);
+
+  const rug=new THREE.Mesh(new THREE.PlaneGeometry(4.8,3.6),new THREE.MeshPhongMaterial({color:0x8c3b32,shininess:4}));
+  rug.rotation.x=-Math.PI/2;rug.position.set(118.2,0.075,11.0);scene.add(rug);
+
+  addWall(3.2,0.48,1.1,118.2,0.3,12.9,sofaMat,0,4.5);
+  addWall(3.2,0.65,0.26,118.2,0.72,13.38,sofaMat,0,4.5);
+  [-1.52,1.52].forEach(dx=>addWall(0.24,0.66,1.1,118.2+dx,0.48,12.9,sofaMat,0,4.5));
+
+  addWall(2.0,0.42,1.0,118.2,0.27,10.8,darkWood,0,4.5);
+
+  addWall(2.8,0.62,0.65,118.2,0.37,8.7,darkWood,0,4.5);
+  addWall(2.1,1.2,0.1,118.2,1.35,8.7,new THREE.MeshPhongMaterial({color:0x0f172a,shininess:30}),false);
+  const tvTex=makeTex(256,128,(g,w,h)=>{
+    g.fillStyle='#1d4ed8';g.fillRect(0,0,w,h);
+    g.fillStyle='#fef08a';g.font='bold 24px sans-serif';g.textAlign='center';
+    g.fillText('📺 저녁 방송 중',w/2,58);
+    g.fillStyle='#e0f2fe';g.font='16px sans-serif';g.fillText('평화로운 저녁 시간',w/2,92);
+  });
+  tvScreenMesh=new THREE.Mesh(new THREE.PlaneGeometry(1.94,1.05),new THREE.MeshBasicMaterial({map:tvTex}));
+  tvScreenMesh.position.set(118.2,1.35,8.77);scene.add(tvScreenMesh);
+
+  addWall(2.6,0.82,1.5,118.2,0.47,4.2,darkWood,0,4.5);
+  addWall(3.4,0.9,0.9,116.8,0.51,1.65,kitchenMat,0,4.5);
+  addWall(1.0,2.1,0.9,120.9,1.11,1.7,new THREE.MeshPhongMaterial({color:0xe2e8f0,shininess:40}),0,4.5);
+  addSignPlate('🖼️ 가족 사진',118.2,2.45,14.78,Math.PI,'#451a03','#fde68a',1.8,1.1);
+
+  const winBg=new THREE.Mesh(new THREE.PlaneGeometry(2.8,1.7),new THREE.MeshBasicMaterial({color:0x1e3a5f}));
+  winBg.position.set(126.2,2.3,1.22);scene.add(winBg);
+  [-1.4,1.4].forEach(dx=>{
+    const cur=new THREE.Mesh(new THREE.BoxGeometry(0.45,2.0,0.08),new THREE.MeshPhongMaterial({color:0xb45309,shininess:5}));
+    cur.position.set(126.2+dx,2.3,1.26);scene.add(cur);
+  });
+
+  snackTableGroup=new THREE.Group();
+  const sBowl=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.16,0.14,12),new THREE.MeshPhongMaterial({color:0xf59e0b,shininess:30}));
+  sBowl.position.set(117.8,0.55,10.8);snackTableGroup.add(sBowl);
+  const cCan=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.18,10),new THREE.MeshPhongMaterial({color:0xdc2626,shininess:80}));
+  cCan.position.set(118.5,0.57,10.8);snackTableGroup.add(cCan);
+  snackTableGroup.visible=false;
+  scene.add(snackTableGroup);
+
+  breakfastGroup=new THREE.Group();
+  const bowlM=new THREE.MeshPhongMaterial({color:0xf8fafc,shininess:40});
+  const b1=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.12,0.12,10),bowlM);b1.position.set(117.8,0.94,4.2);breakfastGroup.add(b1);
+  const r1=new THREE.Mesh(new THREE.SphereGeometry(0.15,8,6),new THREE.MeshBasicMaterial({color:0xffffff}));r1.scale.y=0.5;r1.position.set(117.8,0.99,4.2);breakfastGroup.add(r1);
+  const b2=new THREE.Mesh(new THREE.CylinderGeometry(0.21,0.14,0.12,10),bowlM);b2.position.set(118.5,0.94,4.2);breakfastGroup.add(b2);
+  const s2=new THREE.Mesh(new THREE.CircleGeometry(0.18,10).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xd97706}));s2.position.set(118.5,1.0,4.2);breakfastGroup.add(s2);
+  [0x22c55e,0xef4444,0xfacc15].forEach((cc,idx)=>{
+    const dish=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.14,0.05,10),new THREE.MeshBasicMaterial({color:cc}));
+    dish.position.set(117.6+idx*0.45,0.92,3.8);breakfastGroup.add(dish);
+  });
+  breakfastGroup.visible=false;
+  scene.add(breakfastGroup);
+
+  momNpc=buildHuman({suit:0xc2410c,pants:0x374151,hair:0x2c1d16});
+  momNpc.position.set(118.2,0.06,2.8);
+  momNpc.visible=false;
+  scene.add(momNpc);
+
+  dadNpc=buildHuman({suit:0x334155,pants:0x1e293b,hair:0x1c1c20,glasses:true});
+  dadNpc.position.set(118.8,0.06,12.1);
+  dadNpc.rotation.y=Math.PI;
+  dadNpc.visible=false;
+  scene.add(dadNpc);
+
+  addWall(1.3,0.8,2.4,128.8,0.46,4.2,darkWood,0,4.5);
+  const hwNote=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.04,0.6),new THREE.MeshBasicMaterial({color:0xfef9c3}));
+  hwNote.position.set(128.6,0.89,4.2);scene.add(hwNote);
+  const mon=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.48,0.72),new THREE.MeshPhongMaterial({color:0x111827,shininess:30}));
+  mon.position.set(129.2,1.16,4.6);scene.add(mon);
+  addWall(0.65,2.2,1.8,123.3,1.16,2.3,darkWood,0,4.5);
+
+  addWall(2.4,0.58,1.7,127.8,0.35,11.8,bedMat,0,4.5);
+  const pillow=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.18,0.9),new THREE.MeshPhongMaterial({color:0xf1f5f9,shininess:8}));
+  pillow.position.set(128.6,0.72,11.8);scene.add(pillow);
+
+  homeLight=new THREE.PointLight(0xffe1a8,2.6,26,1.4);
+  homeLight.position.set(122.2,3.55,8.0);
+  scene.add(homeLight);
+  const hBulb=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.1,1.2),new THREE.MeshBasicMaterial({color:0xfff3c4}));
+  hBulb.position.set(122.2,3.88,8.0);scene.add(hBulb);
+
+  alleyGhost=buildMonsterMesh('shadow');
+  alleyGhost.visible=false;
+  scene.add(alleyGhost);
+
+  paralysisGhost=buildMonsterMesh('shadow');
+  paralysisGhost.visible=false;
+  scene.add(paralysisGhost);
+
+  buildDowntownSurvivalZone();
+  buildRescueHelicopter();
+}
+
+function addLootItem(type,name,x,y,z,col,amt){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.28,0.42),new THREE.MeshBasicMaterial({color:col}));
+  m.position.set(x,y+0.2,z);
+  m.visible=false;
+  scene.add(m);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.18,2.2,6,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.22,side:THREE.DoubleSide,depthWrite:false}));
+  beam.position.set(x,y+1.2,z);
+  beam.visible=false;
+  scene.add(beam);
+  lootItems.push({type,name,x,y,z,amt:amt||1,mesh:m,beam,taken:false,respawnDay:0});
+}
+
+function buildDowntownSurvivalZone(){
+  const storeWall=new THREE.MeshPhongMaterial({color:0x4b5563,shininess:8});
+  const bunkerMat=new THREE.MeshPhongMaterial({color:0x2d333b,shininess:6});
+  const shelfM=new THREE.MeshPhongMaterial({color:0x64748b,shininess:12});
+  const tentM=new THREE.MeshPhongMaterial({color:0x2f5a40,shininess:6});
+  const roadMat=new THREE.MeshPhongMaterial({color:0x242933,shininess:10});
+
+  const roadNS=new THREE.Mesh(new THREE.PlaneGeometry(14,104),roadMat);
+  roadNS.rotation.x=-Math.PI/2;roadNS.position.set(68,0.03,64);scene.add(roadNS);
+  const roadEW=new THREE.Mesh(new THREE.PlaneGeometry(92,14),roadMat);
+  roadEW.rotation.x=-Math.PI/2;roadEW.position.set(82,0.03,68);scene.add(roadEW);
+
+  addWall(20,4.5,0.4,52,2.25,38,storeWall,0,5);
+  addWall(20,4.5,0.4,52,2.25,54,storeWall,0,5);
+  addWall(0.4,4.5,16,42,2.25,46,storeWall,0,5);
+  addWall(0.4,4.5,5.5,62,2.25,40.75,storeWall,0,5);
+  addWall(0.4,4.5,5.5,62,2.25,51.25,storeWall,0,5);
+  addWall(20.4,0.3,16.4,52,4.55,46,storeWall,false);
+  addSignPlate('🏪 24시 대형 식료품점',62.3,3.8,46,Math.PI/2,'#065f46','#fde047',5.4,1.0);
+  [44,48].forEach(sz=>addWall(10,1.6,0.9,50,0.8,sz,shelfM,0,5));
+  const stLight=new THREE.PointLight(0xffe9a8,1.5,20,1.6);stLight.position.set(52,3.8,46);scene.add(stLight);
+
+  addLootItem('food','비상 식량 통조림',48,0,42,0xfbbf24,2);
+  addLootItem('water','생수 묶음',54,0,42,0x38bdf8,2);
+  addLootItem('food','식료품점 건조빵',47,0,50.5,0xfbbf24,2);
+  addLootItem('water','이온음료 페트병',55,0,50.5,0x38bdf8,2);
+  addLootItem('medkit','구급상자',45,0,46,0x22c55e,1);
+
+  const campFire=new THREE.Mesh(new THREE.ConeGeometry(0.45,0.9,7),new THREE.MeshBasicMaterial({color:0xff7b29}));
+  campFire.position.set(106,0.45,45);scene.add(campFire);
+  const fireL=new THREE.PointLight(0xff8c3a,2.6,24,1.5);fireL.position.set(106,1.8,45);scene.add(fireL);
+  flickerLights.push({light:fireL,base:2.6,speed:14});
+  addSignPlate('⛺ 피난민 임시 거점',106,3.8,37,0,'#451a03','#fde68a',5.6,1.0);
+
+  [[98,42],[114,42],[106,52]].forEach(([tx,tz])=>{
+    const tent=new THREE.Mesh(new THREE.ConeGeometry(3.2,2.8,4).rotateY(Math.PI/4),tentM);
+    tent.position.set(tx,1.4,tz);scene.add(tent);
+    colliders.push({type:'cyl',x:tx,z:tz,r:2.1});
+  });
+
+  const refSpecs=[
+    {name:'피난민 아주머니',x:102.5,z:46.2,suit:0x7c2d12,
+     line:'식료품점에 식량과 물이 꽤 남아 있었어! 밤에는 괴물들이 훨씬 빨라지니 조심해.',gift:'food'},
+    {name:'부상당한 아저씨',x:109.5,z:46.5,suit:0x374151,
+     line:'남서쪽 콘크리트 지하창고랑 남동쪽 파출소에 칼이랑 총이 있을 거야. 꼭 챙겨서 버텨!',gift:'water'},
+    {name:'구조대 무전병',x:106.0,z:42.2,suit:0x14532d,
+     line:'무전이 잡혔어! 7일차 아침 7시에 학교 운동장으로 마지막 대형 구조 헬기가 온대! 그때까지 반드시 살아남아야 해!',gift:'ammo'}
+  ];
+  refSpecs.forEach(rf=>{
+    const m=buildHuman({suit:rf.suit,pants:0x1f2937,hair:0x1c1c20});
+    m.position.set(rf.x,0,rf.z);m.lookAt(106,1.2,45);
+    m.visible=false;scene.add(m);
+    refugeeNpcs.push({...rf,mesh:m,given:false});
+  });
+
+  surfaces.push({x0:51.5,x1:56.5,z0:85.5,z1:95.2,yFn:(x,z)=>-3.8*clamp((z-86)/9,0,1)});
+  surfaces.push({x0:45,x1:65,z0:94.8,z1:111,y:-3.8});
+
+  addSignPlate('🚪 지하창고 입구 (무기 · 비상물자)',54,3.4,85.2,Math.PI,'#3b0764','#fde047',6.2,1.0);
+  for(let i=0;i<14;i++){
+    const sy=-(i+0.5)*(3.8/14),sz=86.3+i*(8.7/14);
+    const st=new THREE.Mesh(new THREE.BoxGeometry(4.6,0.24,0.72),bunkerMat);
+    st.position.set(54,sy,sz);scene.add(st);
+  }
+  addWall(0.4,4.2,9.5,51.5,-1.8,90.4,bunkerMat,-4.2,1.2);
+  addWall(0.4,4.2,9.5,56.5,-1.8,90.4,bunkerMat,-4.2,1.2);
+  const bFloor=new THREE.Mesh(new THREE.BoxGeometry(20.4,0.28,16.4),bunkerMat);
+  bFloor.position.set(55,-3.94,103);scene.add(bFloor);
+  const bCeil=new THREE.Mesh(new THREE.BoxGeometry(20.8,0.4,16.8),bunkerMat);
+  bCeil.position.set(55,-0.1,103);scene.add(bCeil);
+  addWall(20.2,3.8,0.4,55,-1.9,111,bunkerMat,-4.2,0.5);
+  addWall(0.4,3.8,16.2,45,-1.9,103,bunkerMat,-4.2,0.5);
+  addWall(0.4,3.8,16.2,65,-1.9,103,bunkerMat,-4.2,0.5);
+  addWall(6.8,3.8,0.4,48.4,-1.9,94.9,bunkerMat,-4.2,0.5);
+  addWall(8.6,3.8,0.4,60.7,-1.9,94.9,bunkerMat,-4.2,0.5);
+  const bLight=new THREE.PointLight(0xffc978,1.5,20,1.6);bLight.position.set(55,-0.7,103);scene.add(bLight);
+
+  addLootItem('knife','전투용 생존 칼',48.5,-3.8,100,0xe2e8f0,1);
+  addLootItem('gun','9mm 권총 + 탄창',61.5,-3.8,106,0x94a3b8,12);
+  addLootItem('ammo','탄약 상자 (+12발)',55,-3.8,108.5,0xf97316,12);
+  addLootItem('food','군용 전투식량',48,-3.8,107.5,0xfbbf24,3);
+  addLootItem('water','지하창고 대형 생수',61,-3.8,99,0x38bdf8,3);
+
+  addWall(20,4.5,0.4,106,2.25,86,storeWall,0,5);
+  addWall(20,4.5,0.4,106,2.25,102,storeWall,0,5);
+  addWall(0.4,4.5,16,116,2.25,94,storeWall,0,5);
+  addWall(0.4,4.5,5.5,96,2.25,88.75,storeWall,0,5);
+  addWall(0.4,4.5,5.5,96,2.25,99.25,storeWall,0,5);
+  addWall(20.4,0.3,16.4,106,4.55,94,storeWall,false);
+  addSignPlate('🚓 시내 파출소 · 보급소',95.7,3.8,94,-Math.PI/2,'#1e3a8a','#fde047',5.4,1.0);
+  addLootItem('gun','파출소 권총 + 탄창',112,0,90,0x94a3b8,12);
+  addLootItem('ammo','권총 탄약 상자 (+12발)',112,0,97,0xf97316,12);
+  addLootItem('medkit','응급 구급함',102,0,98,0x22c55e,2);
+  addLootItem('water','비상 식수',103,0,90,0x38bdf8,2);
+
+  minwooNpc=buildHuman({suit:0x1e40af,pants:0x1f2937,bag:0x111827,hair:0x18181b});
+  minwooNpc.visible=false;
+  scene.add(minwooNpc);
+}
+
+function buildRescueHelicopter(){
+  rescueHeli=new THREE.Group();
+  const bodyM=new THREE.MeshPhongMaterial({color:0x364935,shininess:28});
+  const glassM=new THREE.MeshPhongMaterial({color:0x0f2438,shininess:100});
+  const darkM=new THREE.MeshPhongMaterial({color:0x181c22,shininess:15});
+  const fuselage=new THREE.Mesh(new THREE.BoxGeometry(3.4,2.4,7.6),bodyM);fuselage.position.y=2.2;rescueHeli.add(fuselage);
+  const nose=new THREE.Mesh(new THREE.BoxGeometry(3.0,1.7,2.2),glassM);nose.position.set(0,2.0,4.5);rescueHeli.add(nose);
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.9,6.8),bodyM);tail.position.set(0,2.5,-6.6);rescueHeli.add(tail);
+  const fin=new THREE.Mesh(new THREE.BoxGeometry(0.3,2.2,1.5),bodyM);fin.position.set(0,3.4,-9.5);rescueHeli.add(fin);
+  [-1.35,1.35].forEach(sx=>{
+    const skid=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,7.2,8).rotateX(Math.PI/2),darkM);skid.position.set(sx,0.2,0.4);rescueHeli.add(skid);
+  });
+  heliRotor=new THREE.Group();heliRotor.position.set(0,3.7,0.4);
+  heliRotor.add(new THREE.Mesh(new THREE.BoxGeometry(12.5,0.08,0.45),darkM));
+  heliRotor.add(new THREE.Mesh(new THREE.BoxGeometry(0.45,0.08,12.5),darkM));
+  rescueHeli.add(heliRotor);
+  heliTailRotor=new THREE.Group();heliTailRotor.position.set(0.55,3.5,-9.5);
+  heliTailRotor.add(new THREE.Mesh(new THREE.BoxGeometry(0.08,2.2,0.24),darkM));
+  rescueHeli.add(heliTailRotor);
+  const hSpot=new THREE.PointLight(0xfff2b2,3.2,34,1.4);hSpot.position.set(0,1.2,4.8);rescueHeli.add(hSpot);
+  rescueHeli.visible=false;
+  scene.add(rescueHeli);
+}
+
+function enableSceneShadows(){
+  scene.traverse(o=>{
+    if(!o.isMesh)return;
+    const mat=o.material;
+    if(mat&&(mat.blending===THREE.AdditiveBlending||mat.wireframe))return;
+    o.receiveShadow=true;
+    if(o.geometry&&o.geometry.type!=='PlaneGeometry'&&o.geometry.type!=='CircleGeometry'&&o.geometry.type!=='RingGeometry'){
+      o.castShadow=true;
+    }
+  });
+  rainLines.castShadow=false;
+  rainLines.receiveShadow=false;
+  beamCone.castShadow=false;
+  beamCone.receiveShadow=false;
+}
+
+function buildOutdoorWorld(){
+  const groundGeo=new THREE.PlaneGeometry(420,580,96,130);
+  groundGeo.rotateX(-Math.PI/2);
+  const pos=groundGeo.attributes.position;
+  const col=new Float32Array(pos.count*3);
+  const cTmp=new THREE.Color();
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),z=pos.getZ(i)-190;
+    pos.setZ(i,z);
+    let y=getOutdoorH(x,z);
+    if(z>15.4&&Math.abs(x)<24.6)y=-0.22;
+    if(x>113.2&&x<130.8&&z>0.4&&z<15.6)y=-0.45;
+    if(x>44.2&&x<65.8&&z>85.2&&z<111.8)y=-4.4;
+    pos.setY(i,y);
+    if(x>=36&&x<=115&&z>=3.5&&z<=12.5){
+      cTmp.setHex(0x262b34);
+    }else if(z>8){
+      cTmp.setHex(0x242a33);
+    }else if(z>-48&&Math.abs(x)<36){
+      const track=Math.abs(Math.hypot(x/26,(z+19)/22)-1)<0.09;
+      cTmp.setHex(track?0x453f36:0x2d2a24);
+    }else{
+      const onTrail=Math.abs(x-getTrailX(z))<4.8&&z<-46&&z>-420;
+      cTmp.setHex(onTrail?0x382b20:(y>14?0x101c13:0x162516));
+    }
+    col[i*3]=cTmp.r;col[i*3+1]=cTmp.g;col[i*3+2]=cTmp.b;
+  }
+  groundGeo.setAttribute('color',new THREE.BufferAttribute(col,3));
+  groundGeo.computeVertexNormals();
+  scene.add(new THREE.Mesh(groundGeo,new THREE.MeshPhongMaterial({vertexColors:true,shininess:12,specular:0x1a2230})));
+
+  buildBrightCity();
+
+  const puddleMat=new THREE.MeshPhongMaterial({color:0x0c1b2e,shininess:95,specular:0x6088b8,transparent:true,opacity:0.72});
+  [[-10,2,5.5],[12,-14,6.5],[-15,-30,5.2],[6,-36,4.8],[0,-8,4.2]].forEach(([px,pz,pr])=>{
+    const pd=new THREE.Mesh(new THREE.CircleGeometry(pr,18),puddleMat);
+    pd.rotation.x=-Math.PI/2;pd.position.set(px,0.02,pz);scene.add(pd);
+  });
+
+  const barMat=new THREE.MeshPhongMaterial({color:0x8892a0,shininess:18});
+  const postGeo=new THREE.CylinderGeometry(0.08,0.08,3.2,8);
+  const goal=(gx,gz,rotY)=>{
+    const g=new THREE.Group();g.position.set(gx,0,gz);g.rotation.y=rotY;
+    [-3.2,3.2].forEach(px=>{const p=new THREE.Mesh(postGeo,barMat);p.position.set(px,1.6,0);g.add(p)});
+    const top=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,6.5,8).rotateZ(Math.PI/2),barMat);
+    top.position.set(0,3.2,0);g.add(top);
+    const net=new THREE.Mesh(new THREE.BoxGeometry(6.4,3.1,1.6),new THREE.MeshBasicMaterial({color:0x94a3b8,wireframe:true,transparent:true,opacity:0.25}));
+    net.position.set(0,1.6,-0.8);g.add(net);
+    scene.add(g);
+  };
+  goal(-27,-19,Math.PI/2);
+  goal(27,-19,-Math.PI/2);
+
+  const standMat=new THREE.MeshPhongMaterial({color:0x434a54,shininess:8});
+  for(let s=0;s<3;s++)addWall(2.2,0.8+s*0.8,36,-38,0.4+s*0.4,-19,standMat);
+
+  const fenceMat=new THREE.MeshPhongMaterial({color:0x334155,shininess:8});
+  const meshFenceMat=new THREE.MeshBasicMaterial({color:0x475569,wireframe:true,transparent:true,opacity:0.5});
+  const makeFence=(x0,z0,x1,z1)=>{
+    const len=Math.hypot(x1-x0,z1-z0),cx=(x0+x1)/2,cz=(z0+z1)/2,ang=Math.atan2(x1-x0,z1-z0);
+    const m=new THREE.Mesh(new THREE.BoxGeometry(0.25,3.2,len),meshFenceMat);
+    m.position.set(cx,1.6,cz);m.rotation.y=ang;scene.add(m);
+    const topB=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.16,len),fenceMat);
+    topB.position.set(cx,3.2,cz);topB.rotation.y=ang;scene.add(topB);
+    colliders.push({type:'box',x0:Math.min(x0,x1)-0.4,x1:Math.max(x0,x1)+0.4,z0:Math.min(z0,z1)-0.4,z1:Math.max(z0,z1)+0.4});
+  };
+  makeFence(-38,16,-38,-48);
+  makeFence(38,16,38,11.8);
+  makeFence(38,4.2,38,-48);
+  makeFence(-38,16,-24,16);
+  makeFence(24,16,38,16);
+  makeFence(-38,-48,-4.6,-48);
+  makeFence(4.6,-48,38,-48);
+
+  const poleMat=new THREE.MeshPhongMaterial({color:0x3f4756,shininess:10});
+  const lamp=(lx,lz,colHex,withLight)=>{
+    const ly=getOutdoorH(lx,lz);
+    const p=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.15,6.4,6),poleMat);
+    p.position.set(lx,ly+3.2,lz);scene.add(p);
+    const head=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.22,0.4),new THREE.MeshBasicMaterial({color:colHex}));
+    head.position.set(lx,ly+6.4,lz);scene.add(head);
+    if(withLight){
+      const pl=new THREE.PointLight(colHex,1.7,24,1.6);
+      pl.position.set(lx,ly+6.0,lz);scene.add(pl);
+      flickerLights.push({light:pl,base:1.7,speed:7});
+    }
+  };
+  lamp(-24,-10,0xbfd7ff,false);
+  lamp(24,-34,0xbfd7ff,false);
+  lamp(5.2,-49.5,0xffd580,true);
+
+  const archWood=new THREE.MeshPhongMaterial({color:0x4a3222,shininess:6});
+  [-4.4,4.4].forEach(ax=>addWall(0.55,4.8,0.55,ax,2.4,-48.2,archWood));
+  addWall(9.8,0.7,0.7,0,4.9,-48.2,archWood,false);
+  addSignPlate('▲ 동네 뒷산 등산로 입구 ▲',0,4.9,-47.8,0,'#2a1a10','#fde047',8.2,1.5);
+
+  const boardTex=makeTex(512,384,(g,w,h)=>{
+    g.fillStyle='#1b1917';g.fillRect(0,0,w,h);
+    g.strokeStyle='#ef4444';g.lineWidth=12;g.strokeRect(8,8,w-16,h-16);
+    g.fillStyle='#ef4444';g.fillRect(20,20,w-40,54);
+    g.fillStyle='#fff';g.font='bold 32px sans-serif';g.textAlign='center';
+    g.fillText('⚠️ 야간 출입 주의 · 괴물 수칙',w/2,58);
+    g.textAlign='left';g.font='bold 22px sans-serif';
+    g.fillStyle='#fca5a5';g.fillText('1. 어둠귀(붉은 눈): 불 끄고 정지!',30,118);
+    g.fillStyle='#e2e8f0';g.fillText('2. 백면(하얀 얼굴): 빛으로 비춰 고정!',30,172);
+    g.fillStyle='#fde047';g.fillText('3. 우귀(울음소리): 뛰지 말고 걷기!',30,226);
+    g.fillStyle='#d8b4fe';g.fillText('4. 작귀(보랏빛 눈): 학교까지 전력질주!',30,280);
+    g.fillStyle='#93c5fd';g.font='bold 21px sans-serif';g.textAlign='center';
+    g.fillText('[E] 가까이서 자세히 읽기',w/2,344);
+  });
+  const signGrp=new THREE.Group();
+  signGrp.position.set(3.2,0,-46.4);
+  signGrp.rotation.y=-0.38;
+  [-1.1,1.1].forEach(sx=>{
+    const leg=new THREE.Mesh(new THREE.BoxGeometry(0.16,2.8,0.16),archWood);
+    leg.position.set(sx,1.4,0);signGrp.add(leg);
+  });
+  const boardMesh=new THREE.Mesh(new THREE.BoxGeometry(2.8,2.1,0.14),new THREE.MeshBasicMaterial({map:boardTex}));
+  boardMesh.position.set(0,2.15,0);
+  signGrp.add(boardMesh);
+  scene.add(signGrp);
+
+  const trunkGeo=new THREE.CylinderGeometry(0.28,0.5,6.2,6);
+  const crown1Geo=new THREE.ConeGeometry(2.8,6.5,6);
+  const crown2Geo=new THREE.ConeGeometry(2.1,5.2,6);
+  const trunkMat=new THREE.MeshPhongMaterial({color:0x241910,shininess:4});
+  const leafMat=new THREE.MeshPhongMaterial({color:0x0b1c10,shininess:4});
+  const maxTrees=820;
+  const iTrunk=new THREE.InstancedMesh(trunkGeo,trunkMat,maxTrees);
+  const iC1=new THREE.InstancedMesh(crown1Geo,leafMat,maxTrees);
+  const iC2=new THREE.InstancedMesh(crown2Geo,leafMat,maxTrees);
+  const o3=new THREE.Object3D();
+  let tIdx=0;
+  for(let n=0;n<1550&&tIdx<maxTrees;n++){
+    const tx=(Math.random()-0.5)*270;
+    const tz=-56-Math.random()*375;
+    if(Math.abs(tx-getTrailX(tz))<6.0)continue;
+    if(Math.hypot(tx,tz+48)<10)continue;
+    const ty=getOutdoorH(tx,tz);
+    const sc=0.9+Math.random()*1.35;
+    o3.rotation.set(0,Math.random()*6.28,0);
+    o3.scale.set(sc,sc,sc);
+    o3.position.set(tx,ty+3.0*sc,tz);o3.updateMatrix();iTrunk.setMatrixAt(tIdx,o3.matrix);
+    o3.position.set(tx,ty+7.0*sc,tz);o3.updateMatrix();iC1.setMatrixAt(tIdx,o3.matrix);
+    o3.position.set(tx,ty+10.0*sc,tz);o3.updateMatrix();iC2.setMatrixAt(tIdx,o3.matrix);
+    colliders.push({type:'cyl',x:tx,z:tz,r:0.55*sc});
+    tIdx++;
+  }
+  iTrunk.count=iC1.count=iC2.count=tIdx;
+  scene.add(iTrunk,iC1,iC2);
+
+  const rockMat=new THREE.MeshPhongMaterial({color:0x2e333a,shininess:8});
+  const maxRocks=130;
+  const iRock=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.4,0),rockMat,maxRocks);
+  let rIdx=0;
+  for(let n=0;n<260&&rIdx<maxRocks;n++){
+    const rx=(Math.random()-0.5)*240,rz=-58-Math.random()*365;
+    if(Math.abs(rx-getTrailX(rz))<5.5)continue;
+    const sc=0.6+Math.random()*1.5,ry=getOutdoorH(rx,rz);
+    o3.rotation.set(Math.random()*3,Math.random()*3,0);
+    o3.scale.set(sc*1.2,sc*0.75,sc);
+    o3.position.set(rx,ry+sc*0.55,rz);o3.updateMatrix();
+    iRock.setMatrixAt(rIdx++,o3.matrix);
+    colliders.push({type:'cyl',x:rx,z:rz,r:sc*1.25});
+  }
+  iRock.count=rIdx;
+  scene.add(iRock);
+
+  const postInst=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.08,0.1,1.25,6),archWood,36);
+  const stripeInst=new THREE.InstancedMesh(new THREE.BoxGeometry(0.24,0.2,0.24),new THREE.MeshBasicMaterial({color:0xfacc15}),36);
+  let pIdx=0;
+  for(let tz=-62;tz>=-412&&pIdx<36;tz-=10.5){
+    const tx=getTrailX(tz),ty=getOutdoorH(tx,tz);
+    o3.rotation.set(0,0,0);o3.scale.set(1,1,1);
+    o3.position.set(tx+4.6,ty+0.62,tz);o3.updateMatrix();postInst.setMatrixAt(pIdx,o3.matrix);
+    o3.position.set(tx+4.6,ty+1.08,tz);o3.updateMatrix();stripeInst.setMatrixAt(pIdx,o3.matrix);
+    pIdx++;
+  }
+  postInst.count=stripeInst.count=pIdx;
+  scene.add(postInst,stripeInst);
+
+  const buildLandmark=(x,z,type)=>{
+    const y=getOutdoorH(x,z);
+    if(type==='gym'){
+      const m=new THREE.MeshPhongMaterial({color:0x1d4ed8,shininess:12});
+      [-2.2,2.2].forEach(dx=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,2.8,6),m);p.position.set(x+dx,y+1.4,z);scene.add(p)});
+      const bar=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,4.6,6).rotateZ(Math.PI/2),m);bar.position.set(x,y+2.7,z);scene.add(bar);
+      addWall(2.4,0.5,0.8,x-3.5,y+0.4,z+2,archWood,false);
+    }else if(type==='pavilion'){
+      const pM=new THREE.MeshPhongMaterial({color:0x5c3424,shininess:6}),rM=new THREE.MeshPhongMaterial({color:0x202a38,shininess:8});
+      addWall(6.2,0.5,6.2,x,y+0.25,z,pM,false);
+      [[-2.5,-2.5],[2.5,-2.5],[-2.5,2.5],[2.5,2.5]].forEach(([dx,dz])=>{
+        const p=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.2,3.4,6),pM);p.position.set(x+dx,y+2.0,z+dz);scene.add(p);
+      });
+      const roof=new THREE.Mesh(new THREE.ConeGeometry(5.2,2.2,4).rotateY(Math.PI/4),rM);
+      roof.position.set(x,y+4.6,z);scene.add(roof);
+    }else if(type==='spring'){
+      addWall(3.6,1.7,1.2,x,y+0.85,z,rockMat);
+      const pool=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,0.3,12),new THREE.MeshPhongMaterial({color:0x173252,shininess:80}));
+      pool.position.set(x,y+0.2,z+1.35);scene.add(pool);
+    }else if(type==='cairn'){
+      for(let k=0;k<6;k++){
+        const st=new THREE.Mesh(new THREE.DodecahedronGeometry(1.15-k*0.14,0),rockMat);
+        st.scale.y=0.55;st.position.set(x,y+0.4+k*0.62,z);scene.add(st);
+      }
+      colliders.push({type:'cyl',x,z,r:1.3});
+    }else if(type==='tower'){
+      const tm=new THREE.MeshBasicMaterial({color:0x64748b,wireframe:true});
+      const tw=new THREE.Mesh(new THREE.CylinderGeometry(0.6,3.2,28,4),tm);
+      tw.position.set(x,y+14,z);scene.add(tw);
+      const beacon=new THREE.Mesh(new THREE.SphereGeometry(0.55,8,8),new THREE.MeshBasicMaterial({color:0xff2222,fog:false}));
+      beacon.position.set(x,y+28.4,z);scene.add(beacon);
+      colliders.push({type:'cyl',x,z,r:2.4});
+    }
+  };
+
+  const clueDefs=[
+    {name:'낡은 산스장의 젖은 쪽지',x:getTrailX(-110)-4,z:-110,lm:'gym',msg:'"붉은 눈을 봤다면 절대 불을 켜둔 채 움직이지 마라..."'},
+    {name:'폐정자 기둥의 손전등 기록',x:getTrailX(-180)+6,z:-180,lm:'pavilion',msg:'"하얀 얼굴은 빛을 비추면 굳어버렸다. 뒤돌아보지 말고 천천히 물러났다."'},
+    {name:'약수터 바위 위 일기장',x:getTrailX(-255)-6,z:-255,lm:'spring',msg:'"빗소리 사이로 울음소리가 들려 뛰었다가... 발소리가 뒤에서 몰려왔다."'},
+    {name:'돌탑 갈림길의 부적',x:getTrailX(-330)+5,z:-330,lm:'cairn',msg:'"보랏빛 눈의 작귀가 쫓아온다면 멈추지 말고 학교 건물 안까지 뛰어라!"'},
+    {name:'정상 송신탑의 마지막 녹음',x:getTrailX(-405),z:-405,lm:'tower',msg:'"모든 기록을 회수했다! 어서 학교 3층 교장실로 돌아가 보고하자!"'}
+  ];
+
+  pooledClueLight=new THREE.PointLight(0xfacc15,1.6,14,1.8);
+  pooledClueLight.visible=false;
+  scene.add(pooledClueLight);
+
+  const noteGeo=new THREE.BoxGeometry(0.42,0.05,0.56);
+  const noteMat=new THREE.MeshBasicMaterial({color:0xfef08a});
+  clueDefs.forEach((cd,idx)=>{
+    buildLandmark(cd.x+(idx%2?2.8:-2.8),cd.z-2,cd.lm);
+    const cy=getOutdoorH(cd.x,cd.z);
+    const ped=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.4,0.85,6),archWood);
+    ped.position.set(cd.x,cy+0.42,cd.z);scene.add(ped);
+    const mesh=new THREE.Mesh(noteGeo,noteMat);
+    mesh.position.set(cd.x,cy+0.92,cd.z);mesh.rotation.y=idx;scene.add(mesh);
+    const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.28,16,6,1,true),new THREE.MeshBasicMaterial({color:0xfde047,transparent:true,opacity:0.15,side:THREE.DoubleSide,depthWrite:false}));
+    beam.position.set(cd.x,cy+8.5,cd.z);scene.add(beam);
+    clues.push({...cd,y:cy,mesh,beam,taken:false});
+  });
+}
+
+const rainCount=1050;
+const rainGeo=new THREE.BufferGeometry();
+const rainPos=new Float32Array(rainCount*6);
+const rainDrops=[];
+for(let i=0;i<rainCount;i++){
+  rainDrops.push({
+    x:(Math.random()-0.5)*46,
+    y:Math.random()*24,
+    z:(Math.random()-0.5)*46,
+    len:0.55+Math.random()*0.65,
+    spd:26+Math.random()*12
+  });
+}
+rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));
+const rainLines=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xb6d4f8,transparent:true,opacity:0.46}));
+scene.add(rainLines);
+
+const splashes=[];
+const splashGeo=new THREE.RingGeometry(0.06,0.13,10).rotateX(-Math.PI/2);
+const splashMat=new THREE.MeshBasicMaterial({color:0xbfdbfe,transparent:true,opacity:0.4,side:THREE.DoubleSide,depthWrite:false});
+for(let i=0;i<24;i++){
+  const m=new THREE.Mesh(splashGeo,splashMat.clone());
+  m.visible=false;
+  scene.add(m);
+  splashes.push({mesh:m,t:Math.random(),life:0.25+Math.random()*0.22});
+}
+
+function buildMonsterMesh(type){
+  const g=new THREE.Group();
+  if(type==='shadow'){
+    const bm=new THREE.MeshLambertMaterial({color:0x030305});
+    const torso=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.46,2.85,8),bm);torso.position.y=1.55;g.add(torso);
+    const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.16,0.42,6),bm);neck.position.set(0,3.05,0.12);neck.rotation.x=0.45;g.add(neck);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(0.36,10,10),bm);head.scale.set(0.86,1.25,0.95);head.position.set(0,3.32,0.22);g.add(head);
+    [-1,1].forEach(s=>{
+      const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.035,2.6,6),bm);
+      arm.position.set(s*0.52,1.62,0.3);arm.rotation.set(0.42,0,s*0.16);g.add(arm);
+      const eye=new THREE.Mesh(new THREE.SphereGeometry(0.075,8,8),new THREE.MeshBasicMaterial({color:0xff1111}));
+      eye.position.set(s*0.13,3.34,0.52);g.add(eye);
+    });
+    const glow=new THREE.PointLight(0xff1111,2.2,13,1.8);glow.position.set(0,3.3,0.65);g.add(glow);
+    g.userData.head=head;
+  }else if(type==='white'){
+    const robe=new THREE.Mesh(new THREE.ConeGeometry(0.58,2.65,10),new THREE.MeshLambertMaterial({color:0x11151e}));robe.position.y=1.32;g.add(robe);
+    const faceTex=makeTex(128,128,(c,w,h)=>{
+      c.fillStyle='#e5e9f0';c.fillRect(0,0,w,h);
+      c.strokeStyle='rgba(90,10,15,0.45)';c.lineWidth=3;
+      c.beginPath();c.moveTo(42,64);c.lineTo(38,108);c.moveTo(86,64);c.lineTo(90,108);c.stroke();
+      c.fillStyle='#020305';
+      c.beginPath();c.ellipse(42,48,13,20,0,0,Math.PI*2);c.fill();
+      c.beginPath();c.ellipse(86,48,13,20,0,0,Math.PI*2);c.fill();
+      c.beginPath();c.ellipse(64,95,18,28,0,0,Math.PI*2);c.fill();
+    });
+    const head=new THREE.Mesh(new THREE.SphereGeometry(0.48,14,14),new THREE.MeshBasicMaterial({map:faceTex}));
+    head.scale.set(0.84,1.22,0.92);head.position.y=2.66;head.rotation.y=-Math.PI/2;g.add(head);
+    const glow=new THREE.PointLight(0xcfe0ff,1.7,12,1.8);glow.position.set(0,2.7,0.55);g.add(glow);
+    g.userData.head=head;
+  }else if(type==='runner'){
+    const bm=new THREE.MeshPhongMaterial({color:0x120b1c,shininess:12});
+    const legL=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.06,1.65,6),bm);legL.position.set(-0.24,0.82,0);g.add(legL);
+    const legR=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.06,1.65,6),bm);legR.position.set(0.24,0.82,0);g.add(legR);
+    const torso=new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.2,1.2,8),bm);torso.position.set(0,2.05,0.18);torso.rotation.x=0.35;g.add(torso);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(0.34,10,10),bm);head.scale.set(0.85,1.2,0.9);head.position.set(0,2.75,0.42);g.add(head);
+    [-1,1].forEach(s=>{
+      const eye=new THREE.Mesh(new THREE.SphereGeometry(0.08,8,8),new THREE.MeshBasicMaterial({color:0xd8b4fe}));
+      eye.position.set(s*0.12,2.78,0.7);g.add(eye);
+      const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.04,1.5,6),bm);
+      arm.position.set(s*0.42,1.95,0.45);arm.rotation.x=-0.55;g.add(arm);
+    });
+    const glow=new THREE.PointLight(0xc084fc,2.0,14,1.8);glow.position.set(0,2.75,0.85);g.add(glow);
+    g.userData={head,legL,legR};
+  }else{
+    const bm=new THREE.MeshPhongMaterial({color:0x101812,shininess:8});
+    const body=new THREE.Mesh(new THREE.DodecahedronGeometry(0.66,1),bm);body.scale.set(0.86,1.55,0.82);body.position.y=1.18;g.add(body);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(0.36,10,10),bm);head.position.set(0,2.1,0.28);g.add(head);
+    [-1,1].forEach(s=>{
+      const eye=new THREE.Mesh(new THREE.SphereGeometry(0.075,8,8),new THREE.MeshBasicMaterial({color:0xfacc15}));
+      eye.position.set(s*0.13,2.14,0.58);g.add(eye);
+      const claw=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.03,1.85,6),bm);
+      claw.position.set(s*0.54,1.02,0.38);claw.rotation.x=0.68;g.add(claw);
+    });
+    const glow=new THREE.PointLight(0xfacc15,1.6,11,1.8);glow.position.set(0,2.15,0.65);g.add(glow);
+    g.userData.head=head;
+  }
+  return g;
+}
+
+let actx=null,rainGain=null,rainFilter=null,droneGain=null,noiseBuf=null;
+function initAudio(){
+  if(actx){if(actx.state==='suspended')actx.resume();return}
+  try{
+    actx=new(window.AudioContext||window.webkitAudioContext)();
+    const sr=actx.sampleRate,len=sr*2;
+    noiseBuf=actx.createBuffer(1,len,sr);
+    const d=noiseBuf.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+
+    const rSrc=actx.createBufferSource();rSrc.buffer=noiseBuf;rSrc.loop=true;
+    rainFilter=actx.createBiquadFilter();rainFilter.type='lowpass';rainFilter.frequency.value=420;
+    rainGain=actx.createGain();rainGain.gain.value=0.055;
+    rSrc.connect(rainFilter);rainFilter.connect(rainGain);rainGain.connect(actx.destination);rSrc.start();
+
+    const droneOsc=actx.createOscillator();droneOsc.type='sawtooth';droneOsc.frequency.value=41;
+    const droneLp=actx.createBiquadFilter();droneLp.type='lowpass';droneLp.frequency.value=110;
+    droneGain=actx.createGain();droneGain.gain.value=0.018;
+    droneOsc.connect(droneLp);droneLp.connect(droneGain);droneGain.connect(actx.destination);droneOsc.start();
+  }catch(e){}
+}
+
+function playTone(f0,f1,dur,type,vol){
+  if(!actx)return;
+  try{
+    const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
+    o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||0.15,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+dur+0.04);
+  }catch(e){}
+}
+
+function playThunder(){
+  if(!actx||!noiseBuf)return;
+  try{
+    const indoors=isInsideSchool(player.x,player.z);
+    const t=actx.currentTime,src=actx.createBufferSource();src.buffer=noiseBuf;
+    const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(indoors?150:260,t);lp.frequency.exponentialRampToValueAtTime(42,t+2.8);
+    const g=actx.createGain();g.gain.setValueAtTime(0.001,t);g.gain.linearRampToValueAtTime(indoors?0.24:0.46,t+0.08);g.gain.exponentialRampToValueAtTime(0.001,t+3.0);
+    src.connect(lp);lp.connect(g);g.connect(actx.destination);src.start(t);src.stop(t+3.1);
+  }catch(e){}
+}
+
+function playFootstep(){
+  if(!actx||!noiseBuf)return;
+  const indoors=isInsideSchool(player.x,player.z),inMount=player.z<-48;
+  try{
+    const t=actx.currentTime,src=actx.createBufferSource();src.buffer=noiseBuf;
+    const f=actx.createBiquadFilter();f.type='bandpass';f.frequency.value=indoors?1150:(inMount?390:700);f.Q.value=indoors?2.2:1.2;
+    const g=actx.createGain();g.gain.setValueAtTime(0.001,t);g.gain.linearRampToValueAtTime(sprinting?0.13:0.068,t+0.01);g.gain.exponentialRampToValueAtTime(0.001,t+(indoors?0.08:0.12));
+    src.connect(f);f.connect(g);g.connect(actx.destination);src.start(t);src.stop(t+0.14);
+  }catch(e){}
+}
+
+function playBreath(){
+  if(!actx||!noiseBuf)return;
+  try{
+    const t=actx.currentTime,src=actx.createBufferSource();src.buffer=noiseBuf;
+    const f=actx.createBiquadFilter();f.type='bandpass';f.frequency.value=620;f.Q.value=2.0;
+    const g=actx.createGain();g.gain.setValueAtTime(0.001,t);g.gain.linearRampToValueAtTime(0.045,t+0.12);g.gain.exponentialRampToValueAtTime(0.001,t+0.34);
+    src.connect(f);f.connect(g);g.connect(actx.destination);src.start(t);src.stop(t+0.36);
+  }catch(e){}
+}
+
+function playSpookSound(){
+  if(!actx)return;
+  const r=Math.random();
+  if(r<0.34){
+    playTone(170,68,0.14,'sawtooth',0.12);
+    showSub('...어디선가 나뭇가지가 부러지는 소리가 들렸다.',2.8);
+  }else if(r<0.67){
+    playTone(420,240,1.2,'sine',0.07);
+    showSub('...빗소리 너머로 누군가 이름을 부르는 듯한 속삭임이 스쳤다.',3.2);
+  }else{
+    playTone(72,46,1.1,'triangle',0.14);
+    showSub('...뒤쪽 어둠 속에서 젖은 발자국 소리가 멈춘 것 같다.',3.0);
+  }
+}
+
+function playScareSound(){
+  if(!actx)return;
+  playTone(110,740,0.62,'sawtooth',0.32);
+  playTone(82,36,0.78,'square',0.3);
+  playTone(940,280,0.72,'sawtooth',0.24);
+  playTone(1420,1220,0.5,'sine',0.16);
+}
+
+function showSub(txt,dur){
+  const el=$('subText');el.textContent=txt;el.classList.remove('hide');subTimer=dur||3.5;
+}
+
+function showAlert(txt,dur){
+  const el=$('alertBanner');el.textContent=txt;el.classList.remove('hide');alertTimer=dur||3.5;
+}
+
+function openNpcModal(title,html,buttons){
+  phase='npc';
+  if(document.pointerLockElement)document.exitPointerLock();
+  $('prompt').classList.add('hide');
+  $('npcTitle').textContent=title;
+  $('npcBody').innerHTML=html;
+  const box=$('npcBtns');
+  box.innerHTML='';
+  buttons.forEach(bt=>{
+    const b=document.createElement('button');
+    b.className='btn '+(bt.cls||'');
+    b.textContent=bt.text;
+    b.onclick=bt.onClick;
+    box.appendChild(b);
+  });
+  $('npcModal').classList.remove('hide');
+}
+
+function closeNpcModal(){
+  $('npcModal').classList.add('hide');
+  phase='play';
+  if(!isMobile)renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();
+}
+
+function talkPrincipal(){
+  if(!missionAccepted){
+    openNpcModal(
+      '👔 교장 선생님 (3층 교장실)',
+      '<div class="ruleBox warm"><b>"이 밤에 와주었구나. 밖에는 비가 너무 거세게 내리고 있어."</b>"어젯밤 뒷산으로 올라간 학생들의 흔적이 끊겼다네. 경찰이 진입하기 전에 자네가 이 <b>고출력 노란 손전등</b>을 들고 뒷산 곳곳에 남겨진 <b>실종자 기록 5개</b>를 회수해 와주게.<br><br>학교 정문은 열어두었네. 단, 뒷산 입구에 세워둔 <b>야간 괴물 수칙 안내판</b>을 반드시 읽고 들어가야 하네. 무사히 5개를 모아 이 3층 교장실로 돌아오게!"</div>',
+      [{text:'🔦 알겠습니다 — 뒷산 조사 미션 수락',cls:'gold',onClick:()=>{
+        missionAccepted=true;
+        const idx=colliders.indexOf(doorBlocker);
+        if(idx>=0)colliders.splice(idx,1);
+        playTone(540,860,0.22,'triangle',0.14);
+        closeNpcModal();
+        showAlert('📋 미션 수락: 1층 정문으로 나가 뒷산의 기록 5개를 회수하세요!',4.5);
+      }}]
+    );
+  }else if(cluesFound<5){
+    openNpcModal(
+      '👔 교장 선생님 (3층 교장실)',
+      `<div class="ruleBox warm"><b>"아직 기록이 부족하군... (현재 ${cluesFound} / 5개 회수)"</b>"1층 정문으로 나가 운동장을 가로지르면 뒷산 등산로 입구가 나오네. 노란 말뚝이 박힌 등산로를 따라가며 나머지 기록을 모두 회수해 오게. 학교 건물 안은 안전하니 위험하면 뛰어 들어오게나."</div>`,
+      [{text:'계속 탐사하기',cls:'red',onClick:closeNpcModal}]
+    );
+  }else if(storyStep==='mountain'){
+    openNpcModal(
+      '👔 교장 선생님 (3층 교장실)',
+      '<div class="ruleBox warm"><b>"무사히 살아 돌아왔구나! 5개의 기록을 모두 회수해 오다니..."</b>"정말 고생 많았네. 이 기록들은 내가 당국에 넘기겠네. 밤이 너무 깊었으니 어서 1층 정문으로 나가 <b>동쪽 동네 골목길</b>을 따라 집으로 돌아가 쉬게나."</div>',
+      [{text:'🏘️ 알겠습니다 — 집으로 돌아가기',cls:'gold',onClick:()=>{
+        storyStep='goHome';
+        alleyStage=0;
+        clearMonster();
+        const aIdx=colliders.indexOf(alleyBlocker);
+        if(aIdx>=0)colliders.splice(aIdx,1);
+        playTone(520,860,0.22,'triangle',0.14);
+        closeNpcModal();
+        showAlert('🏘️ 뒷산 임무 완료! 학교 정문 밖 동쪽 골목길을 따라 집으로 돌아가세요.',5.0);
+      }}]
+    );
+  }else{
+    openNpcModal(
+      '👔 교장 선생님 (3층 교장실)',
+      '<div class="ruleBox warm"><b>"동쪽 골목길로 나가면 곧장 자네 집이 나오네. 조심히 돌아가게."</b></div>',
+      [{text:'알겠습니다',cls:'gold',onClick:closeNpcModal}]
+    );
+  }
+}
+
+function talkGuard(gd){
+  const line=gd.lines[Math.floor(Math.random()*gd.lines.length)];
+  const extra=cluesFound>=5?'<br><br><b style="color:#fde047">"기록을 다 찾은 건가?! 어서 3층 교장실로 올라가 보고하게!"</b>':'';
+  openNpcModal(
+    '👮 '+gd.name,
+    `<div class="ruleBox white"><b>"어이, 학생! 이 늦은 밤에 무슨 일인가?"</b>"${line}"${extra}</div>`,
+    [{text:'알겠습니다',cls:'red',onClick:closeNpcModal}]
+  );
+}
+
+function spawnMonster(){
+  if(activeMonster||player.z>-66||isInsideSchool(player.x,player.z))return;
+  const types=['shadow','white','rain','runner'];
+  const type=types[Math.floor(Math.random()*types.length)];
+  const ahead=type==='white'?0:(Math.random()-0.5)*1.4;
+  const ang=type==='runner'?(yaw+(Math.random()-0.5)*0.9):(yaw+Math.PI+ahead);
+  const dist=type==='runner'?(26+Math.random()*5):(type==='white'?20:(22+Math.random()*8));
+  let mx=clamp(player.x+Math.sin(ang)*dist,-124,124);
+  let mz=clamp(player.z+Math.cos(ang)*dist,-418,-58);
+  const mesh=buildMonsterMesh(type);
+  mesh.position.set(mx,getOutdoorH(mx,mz),mz);
+  scene.add(mesh);
+  activeMonster={type,x:mx,z:mz,mesh,life:0,calm:0,litT:0,soundT:0,enraged:false};
+
+  if(type==='shadow'){
+    showAlert('👁️ 어둠 속에서 붉은 두 눈이 번뜩입니다! (어둠귀)',3.8);
+    playTone(88,44,1.1,'sawtooth',0.2);
+  }else if(type==='white'){
+    showAlert('⬜ 앞쪽 어둠에 창백한 얼굴이 떠올랐습니다! (백면)',3.8);
+    playTone(1240,960,1.0,'sine',0.14);
+  }else if(type==='runner'){
+    showAlert('🏃 보랏빛 눈의 작귀가 전력으로 달려옵니다! 학교 안까지 도망치세요!',5.0);
+    playTone(220,620,0.45,'sawtooth',0.22);
+    playTone(620,180,0.65,'sawtooth',0.2);
+  }else{
+    showAlert('💧 빗소리 사이로 기괴한 울음소리가 가까워집니다... (우귀)',3.8);
+    playTone(540,220,1.25,'triangle',0.16);
+  }
+}
+
+function clearMonster(msg){
+  if(!activeMonster)return;
+  scene.remove(activeMonster.mesh);
+  activeMonster=null;
+  monsterCooldown=cluesFound>=5?(30+Math.random()*16):(42+Math.random()*26);
+  $('vignette').style.boxShadow='none';
+  $('glitchFx').style.opacity=0;
+  if(msg)showSub(msg,3.4);
+}
+
+function triggerDeath(type){
+  phase='scare';
+  if(document.pointerLockElement)document.exitPointerLock();
+  playScareSound();
+  $('jumpscare').classList.remove('hide');
+  const sc=$('scareCanvas'),g=sc.getContext('2d');
+  sc.width=innerWidth;sc.height=innerHeight;
+  let frames=0;
+  const drawScare=()=>{
+    if(phase!=='scare')return;
+    frames++;
+    const zoom=0.72+Math.min(0.6,frames*0.035);
+    g.fillStyle=frames%3===0?'#220004':'#000';
+    g.fillRect(0,0,sc.width,sc.height);
+    const cx=sc.width/2+(Math.random()-0.5)*46,cy=sc.height/2+(Math.random()-0.5)*46;
+    const r=Math.min(sc.width,sc.height)*0.34*zoom;
+    g.save();g.translate(cx,cy);g.rotate((Math.random()-0.5)*0.16);
+    if(type==='white'){
+      g.fillStyle='#e5e9f0';g.beginPath();g.ellipse(0,0,r*0.76,r*1.08,0,0,Math.PI*2);g.fill();
+      g.strokeStyle='#7f1d1d';g.lineWidth=6;
+      g.beginPath();g.moveTo(-r*0.26,0);g.lineTo(-r*0.32,r*0.52);g.moveTo(r*0.26,0);g.lineTo(r*0.32,r*0.52);g.stroke();
+      g.fillStyle='#000';
+      g.beginPath();g.ellipse(-r*0.27,-r*0.18,r*0.17,r*0.26,0,0,Math.PI*2);g.fill();
+      g.beginPath();g.ellipse(r*0.27,-r*0.18,r*0.17,r*0.26,0,0,Math.PI*2);g.fill();
+      g.beginPath();g.ellipse(0,r*0.38,r*0.28,r*0.46,0,0,Math.PI*2);g.fill();
+    }else{
+      g.fillStyle='#040406';g.beginPath();g.ellipse(0,0,r*0.85,r*1.12,0,0,Math.PI*2);g.fill();
+      g.fillStyle=type==='shadow'?'#ff1111':(type==='runner'?'#c084fc':'#facc15');
+      g.shadowColor=g.fillStyle;g.shadowBlur=55;
+      g.beginPath();g.arc(-r*0.28,-r*0.15,r*0.14,0,Math.PI*2);g.fill();
+      g.beginPath();g.arc(r*0.28,-r*0.15,r*0.14,0,Math.PI*2);g.fill();
+      g.shadowBlur=0;g.fillStyle='#3d0404';
+      g.beginPath();g.ellipse(0,r*0.4,r*0.38,r*0.32,0,0,Math.PI*2);g.fill();
+      g.fillStyle='#d4d4d8';
+      for(let t=-3;t<=3;t++){
+        g.beginPath();g.moveTo(t*r*0.09,r*0.22);g.lineTo(t*r*0.09+r*0.04,r*0.36);g.lineTo(t*r*0.09-r*0.04,r*0.36);g.fill();
+      }
+    }
+    g.restore();
+    if(frames<42)requestAnimationFrame(drawScare);
+    else{
+      $('jumpscare').classList.add('hide');
+      showEnd(false,type);
+    }
+  };
+  drawScare();
+}
+
+function showEnd(win,cause){
+  phase='end';
+  $('hud').classList.add('hide');
+  $('crosshair').classList.add('hide');
+  $('touchUI').classList.add('hide');
+  $('prompt').classList.add('hide');
+  $('alertBanner').classList.add('hide');
+  $('glitchFx').style.opacity=0;
+  $('endModal').classList.remove('hide');
+  $('btnRetryChapter').classList.toggle('hide',win||storyStep!=='blackoutEscape');
+  if(win){
+    $('endTitle').innerHTML='🌅 <span>완전 탈출 성공!</span>';
+    $('endDesc').innerHTML=`뒷산 실종자 기록 회수, 기괴한 골목과 가위눌림의 밤, 그리고 정전된 학교의 공포까지 모두 이겨내고 무사히 탈출했습니다!<br>총 소요 시간: <b>${Math.floor(playTime/60)}분 ${Math.floor(playTime%60)}초</b> · 발견한 이스터에그: <b>${eggsFound} / ${easterEggs.length}</b>`;
+  }else{
+    const tips={
+      shadow:'<b>어둠귀</b>에게 붙잡혔습니다. 붉은 눈이 보이면 <b>손전등을 끄고(F) 제자리에 가만히</b> 멈추세요.',
+      white:'<b>백면</b>에게 덮쳐졌습니다. 하얀 얼굴은 <b>노란 손전등으로 정면을 계속 비추며</b> 뒷걸음질해야 합니다.',
+      rain:'<b>우귀</b>에게 쫓겼습니다. 울음소리가 들릴 때는 <b>절대 뛰지 말고(Shift 금지) 천천히 걸어서</b> 벗어나세요.',
+      runner:'<b>작귀</b>에게 따라잡혔습니다. 보랏빛 눈이 보이면 즉시 <b>Shift로 달리기를 켜고 학교 건물 안까지</b> 전력으로 도망치세요!',
+      school:'정전된 학교 안의 <b>알 수 없는 존재</b>에게 붙잡혔습니다. 계단으로 층을 오가며 따돌린 뒤 <b>비상 전력 차단기 3곳</b>을 올려 정문을 여세요!'
+    };
+    $('endTitle').innerHTML='☠️ <span>탈출 실패</span>';
+    $('endDesc').innerHTML=tips[cause]||'어둠 속에서 붙잡혔습니다.';
+  }
+}
+
+function openSignModal(){
+  signRead=true;
+  signAutoShown=true;
+  phase='sign';
+  if(document.pointerLockElement)document.exitPointerLock();
+  $('signModal').classList.remove('hide');
+  $('prompt').classList.add('hide');
+}
+
+function closeSignModal(){
+  $('signModal').classList.add('hide');
+  phase='play';
+  if(!isMobile)renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();
+  if(cluesFound===0&&player.z>-56)showSub('수칙을 숙지했다. 이제 노란 말뚝을 따라 뒷산 안쪽으로 들어가자.',4);
+}
+
+function toggleFlashlight(){
+  if(battery<=1&&!flashlightOn)return;
+  flashlightOn=!flashlightOn;
+  playTone(flashlightOn?920:640,flashlightOn?1320:420,0.05,'square',0.08);
+  const tb=$('tbFlash');
+  if(tb){tb.classList.toggle('active',flashlightOn);tb.innerHTML='🔦<br>'+(flashlightOn?'ON':'OFF')}
+}
+
+function tryInteract(){
+  if(phase!=='play')return;
+
+  if((storyStep==='goHome'||storyStep==='afterBlackoutHome')&&isInsideHome(player.x,player.z)&&Math.hypot(player.x-128.6,player.z-4.2)<3.0){
+    openHomeworkModal(storyStep==='afterBlackoutHome'?2:1);
+    return;
+  }
+
+  if(storyStep==='watchTvWithDad'&&isInsideHome(player.x,player.z)&&Math.hypot(player.x-118.2,player.z-10.8)<3.5){
+    openSnackColaModal();
+    return;
+  }
+
+  if(storyStep==='morningHome'&&!breakfastEaten&&isInsideHome(player.x,player.z)&&Math.hypot(player.x-118.2,player.z-4.2)<3.4){
+    eatBreakfast();
+    return;
+  }
+
+  if(storyStep==='goSchoolMorning'&&player.footY<1.2&&Math.hypot(player.x+5.0,player.z-32.5)<3.0){
+    startBlackoutCutscene();
+    return;
+  }
+
+  if(storyStep==='survival7'){
+    if(surv.heliArrived&&Math.hypot(player.x-0,player.z+18)<8.0){
+      if(document.pointerLockElement)document.exitPointerLock();
+      clearSurvMonsters();
+      showEnd(true);
+      return;
+    }
+    for(const it of lootItems){
+      if(!it.taken&&Math.abs(player.footY-it.y)<1.8&&Math.hypot(player.x-it.x,player.z-it.z)<2.8){
+        collectLoot(it);
+        return;
+      }
+    }
+    for(const rf of refugeeNpcs){
+      if(Math.hypot(player.x-rf.x,player.z-rf.z)<3.2){
+        talkRefugee(rf);
+        return;
+      }
+    }
+    if(minwooNpc&&minwooNpc.visible&&Math.hypot(player.x-minwooNpc.position.x,player.z-minwooNpc.position.z)<3.0){
+      openNpcModal('🧑 민우 (단짝 친구)',`<div class="ruleBox white"><b>"야, 괜찮아? 지금 ${surv.day}일차야!"</b>"식량(${surv.food}개)이랑 물(${surv.water}개) 아껴 쓰면서 밤엔 꼭 무기로 괴물들 막아내자. 7일차 아침 7시에 학교 운동장으로 헬기 온댔으니까 끝까지 버티자!"</div>`,[{text:'그래, 끝까지 살아남자!',cls:'gold',onClick:closeNpcModal}]);
+      return;
+    }
+  }
+
+  if(storyStep==='blackoutEscape'){
+    for(const br of breakers){
+      if(!br.done&&Math.abs(player.footY-br.y)<1.5&&Math.hypot(player.x-br.x,player.z-br.z)<3.0){
+        br.done=true;
+        br.led.material.color.setHex(0x22c55e);
+        br.lever.rotation.x=0.5;
+        br.beam.visible=false;
+        breakersDone++;
+        playTone(320,840,0.25,'square',0.16);
+        if(breakersDone>=3){
+          shutterMesh.visible=false;
+          const dIdx=colliders.indexOf(doorBlocker);
+          if(dIdx>=0)colliders.splice(dIdx,1);
+          showAlert('⚡ 비상 전력 복구! 1층 정문 셔터가 열렸습니다! 즉시 밖으로 탈출하세요!',6.0);
+        }else{
+          showSub(`⚡ [${br.name}] 가동! (${breakersDone} / 3) 남은 차단기를 찾으세요!`,4.2);
+        }
+        return;
+      }
+    }
+  }
+
+  if(principalNpc&&principalNpc.visible&&player.footY>=8.2&&Math.hypot(player.x+6,player.z-35.2)<4.2){
+    talkPrincipal();
+    return;
+  }
+
+  for(const gd of guards){
+    if(gd.mesh.visible&&Math.abs(player.footY-gd.y)<1.4&&Math.hypot(player.x-gd.x,player.z-gd.z)<3.4){
+      talkGuard(gd);
+      return;
+    }
+  }
+
+  if(!missionAccepted&&player.footY<1.2&&Math.abs(player.x)<3.2&&Math.abs(player.z-16.6)<2.2){
+    showSub('먼저 3층 교장실로 올라가 교장 선생님께 미션을 받아야 합니다.',3.5);
+    return;
+  }
+
+  if(storyStep==='blackoutEscape'&&breakersDone<3&&player.footY<1.2&&Math.abs(player.x)<3.2&&Math.abs(player.z-16.6)<2.4){
+    showSub(`정문 셔터가 굳게 닫혀 있다! 비상 차단기 ${3-breakersDone}개를 더 올려야 열린다.`,3.5);
+    return;
+  }
+
+  if(Math.hypot(player.x-3.2,player.z+46.4)<5.2){
+    openSignModal();
+    return;
+  }
+  for(const eg of easterEggs){
+    if(!eg.found&&Math.abs(player.footY-eg.floorY)<1.5&&Math.hypot(player.x-eg.x,player.z-eg.z)<2.8){
+      eg.found=true;
+      eg.mesh.visible=false;eg.halo.visible=false;
+      eggsFound++;
+      playTone(660,1180,0.24,'triangle',0.15);
+      showSub(eg.msg,6.0);
+      return;
+    }
+  }
+
+  for(const cl of clues){
+    if(!cl.taken&&Math.hypot(player.x-cl.x,player.z-cl.z)<3.8){
+      cl.taken=true;
+      cl.mesh.visible=false;cl.beam.visible=false;
+      cluesFound++;
+      playTone(540,920,0.22,'triangle',0.15);
+      showSub('[기록 '+cluesFound+'/5] '+cl.name+': '+cl.msg,5.5);
+      if(cluesFound>=5){
+        showAlert('🚨 기록 5개 회수 완료! 학교 3층 교장실로 돌아가 보고하세요!',5.5);
+        monsterCooldown=Math.min(monsterCooldown,16);
+      }
+      return;
+    }
+  }
+}
+
+function toggleSprint(){
+  sprintToggle=!sprintToggle;
+  const tb=$('tbRun');
+  if(tb)tb.classList.toggle('active',sprintToggle);
+  $('runHint').textContent=sprintToggle?'🏃 달리기 상태 ON (Shift 다시 눌러 걷기)':'🚶 걷기 상태 (Shift 1회 눌러 달리기 전환)';
+  $('runHint').style.color=sprintToggle?'#fde047':'#94a3b8';
+}
+
+function setDayTheme(isDay){
+  if(isDay){
+    scene.background.setHex(0x88c5f0);
+    scene.fog.color.setHex(0x9fd2f6);
+    scene.fog.density=0.0038;
+    ambLight.color.setHex(0xffffff);
+    ambLight.groundColor.setHex(0x6b7280);
+    ambLight.intensity=1.18;
+    moonLight.color.setHex(0xfff2cc);
+    moonLight.intensity=1.2;
+    rainLines.visible=false;
+    $('rainFx').style.opacity='0';
+    if(cityGroup)cityGroup.visible=true;
+  }else{
+    scene.background.setHex(0x020409);
+    scene.fog.color.setHex(0x03060c);
+    scene.fog.density=0.022;
+    ambLight.color.setHex(0x1f2f4a);
+    ambLight.groundColor.setHex(0x070a10);
+    ambLight.intensity=0.2;
+    moonLight.color.setHex(0x6389bd);
+    moonLight.intensity=0.16;
+    rainLines.visible=true;
+    if(cityGroup)cityGroup.visible=true;
+  }
+}
+
+function startOpeningCutscene(){
+  initAudio();
+  phase='cutscene';
+  cutT=0;cutStage=0;
+  $('titleModal').classList.add('hide');
+  $('endModal').classList.add('hide');
+  $('hud').classList.add('hide');
+  $('cutsceneUI').classList.remove('hide');
+  $('cutFade').style.opacity='0';
+  torchGroup.visible=false;
+  flashSpot.intensity=0;
+  flashFill.intensity=0;
+  setDayTheme(true);
+  if(actx&&rainGain)rainGain.gain.value=0.001;
+
+  if(cutGroup)scene.remove(cutGroup);
+  cutGroup=new THREE.Group();
+  cutStudents=[];
+  const bagCols=[0xef4444,0x3b82f6,0xf59e0b,0x22c55e,0xa855f7,0xec4899];
+  for(let i=0;i<6;i++){
+    const st=buildHuman({suit:0x1e3a5f,pants:0x27272a,tie:0xdc2626,bag:bagCols[i]});
+    const sx=-5+i*2.1,sz=14-i*2.6;
+    st.position.set(sx,0,sz);
+    st.rotation.y=Math.PI+(Math.random()-0.5)*0.3;
+    cutGroup.add(st);
+    cutStudents.push({mesh:st,spd:2.2+Math.random()*0.7,phase:i*1.1});
+  }
+  scene.add(cutGroup);
+  $('cutTime').textContent='☀️ 오후 3:30 · 고양 뒷산중학교 방과 후';
+  $('cutSub').textContent='시끌벅적한 종소리와 함께 아이들이 쏟아져 나왔다. 나도 친구들과 웃으며 학교 정문을 나섰다.';
+}
+
+function updateCutscene(dt,nowSec){
+  cutT+=dt;
+  if(cutT<6.8){
+    for(const st of cutStudents){
+      st.mesh.position.z-=st.spd*dt;
+      st.mesh.position.x+=Math.sin(cutT+st.phase)*0.35*dt;
+      const sw=Math.sin(nowSec*7+st.phase)*0.5;
+      st.mesh.userData.legL.rotation.x=sw;
+      st.mesh.userData.legR.rotation.x=-sw;
+      st.mesh.userData.armL.rotation.x=-sw*0.7;
+      st.mesh.userData.armR.rotation.x=sw*0.7;
+    }
+    const p=cutT/6.8;
+    camera.position.set(-14+p*16,4.2-p*1.2,-2-p*10);
+    camera.lookAt(0,2.2,12-p*14);
+    if(cutT>3.4&&cutStage===0){
+      cutStage=1;
+      $('cutSub').textContent='집에 돌아와 시험 공부를 하려다 가방을 열었는데… 1-1 교실 책상에 아끼던 필통을 두고 온 걸 깨달았다.';
+    }
+    if(cutT>6.1)$('cutFade').style.opacity='1';
+  }else if(cutT<12.6){
+    if(cutStage<2){
+      cutStage=2;
+      if(cutGroup){scene.remove(cutGroup);cutGroup=null}
+      setDayTheme(false);
+      $('cutFade').style.opacity='0';
+      $('cutTime').textContent='🌧️ 밤 11:40 · 폭우 속 학교 복귀';
+      $('cutSub').textContent='결국 비가 억수같이 쏟아지는 한밤중, 손전등 하나만 챙겨 필통을 찾으러 학교로 돌아왔다.';
+      playThunder();
+    }
+    const p=(cutT-6.8)/5.8;
+    camera.position.set(16-p*15,3.2+p*4.8,-22+p*18);
+    camera.lookAt(-4,4.5+p*5.5,16);
+    updateRainAndEnv(dt,nowSec);
+    if(cutT>9.8&&cutStage===2){
+      cutStage=3;
+      $('cutSub').textContent='학교 뒤편 도시는 환하게 빛나고 있는데… 불이 다 꺼진 학교 3층 교장실 창문 하나만 불이 켜져 있었다.';
+    }
+    if(cutT>12.0)$('cutFade').style.opacity='1';
+  }else if(cutT<17.2){
+    if(cutStage<4){
+      cutStage=4;
+      $('cutFade').style.opacity='0';
+      $('cutTime').textContent='🏫 밤 11:45 · 학교 1층 로비';
+      $('cutSub').textContent='현관에 들어서자 순찰 중인 경비원 아저씨가 말했다. "3층 교장 선생님께서 자네를 급히 찾으시네."';
+      flashSpot.intensity=5.6;
+      flashFill.intensity=0.75;
+      torchGroup.visible=true;
+    }
+    const p=(cutT-12.6)/4.6;
+    camera.position.set(0,1.72,17.2+p*2.3);
+    camera.lookAt(-6+p*2,1.6,19.5);
+    updateGuards(dt,nowSec);
+    if(cutT>15.0&&cutStage===4){
+      cutStage=5;
+      $('cutSub').textContent='1-1 교실에서 필통도 찾고, 먼저 3층 교장실로 올라가 무슨 일인지 들어보자.';
+    }
+  }else{
+    finishCutscene();
+  }
+}
+
+function finishCutscene(){
+  if(cutGroup){scene.remove(cutGroup);cutGroup=null}
+  $('cutsceneUI').classList.add('hide');
+  $('cutFade').style.opacity='0';
+  setDayTheme(false);
+  torchGroup.visible=true;
+  resetGame(false);
+}
+
+const HW_PROBLEMS=[
+  {q:'[문제 1 · 수학] 방정식 3x + 7 = 22 일 때, x의 값은?',opts:['① 3','② 5','③ 7','④ 9'],ans:1},
+  {q:'[문제 2 · 과학] 물의 화학식으로 올바른 것은?',opts:['① CO₂','② O₂','③ H₂O','④ NaCl'],ans:2},
+  {q:'[문제 3 · 역사] 훈민정음을 창제한 조선의 임금은?',opts:['① 태조','② 세종대왕','③ 정조','④ 영조'],ans:1},
+  {q:'[문제 4 · 수학] 한 변의 길이가 6인 정사각형의 넓이는?',opts:['① 24','② 30','③ 36','④ 42'],ans:2},
+  {q:'[문제 5 · 지구과학] 지구가 스스로 한 바퀴 도는 운동은?',opts:['① 공전','② 자전','③ 침식','④ 풍화'],ans:1}
+];
+
+function openHomeworkModal(part){
+  phase='hw';
+  hwPhase=part||1;
+  hwStep=hwPhase===1?0:2;
+  if(document.pointerLockElement)document.exitPointerLock();
+  $('prompt').classList.add('hide');
+  renderHomework();
+  $('hwModal').classList.remove('hide');
+}
+
+function renderHomework(){
+  const endIdx=hwPhase===1?2:5;
+  const p=HW_PROBLEMS[hwStep];
+  $('hwTitle').textContent=hwPhase===1?`✏️ 오늘의 숙제 (${hwStep+1} / 2)`:`✏️ 남은 숙제 풀기 (${hwStep+1} / 5)`;
+  $('hwQuestion').innerHTML=`<b>${p.q}</b>`;
+  $('hwMsg').textContent='';
+  const box=$('hwChoices');
+  box.innerHTML='';
+  p.opts.forEach((txt,idx)=>{
+    const b=document.createElement('button');
+    b.className='hwOpt';
+    b.textContent=txt;
+    b.onclick=()=>{
+      if(idx===p.ans){
+        playTone(540,920,0.18,'triangle',0.14);
+        hwStep++;
+        if(hwStep<endIdx){
+          renderHomework();
+        }else{
+          $('hwModal').classList.add('hide');
+          if(hwPhase===1){
+            startSleepParalysisCutscene();
+          }else{
+            storyStep='watchTvWithDad';
+            saveGameState(true);
+            phase='play';
+            if(!isMobile)renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();
+            showSub('휴, 5번까지 풀었다! 나머지 숙제는 나중에 해야지… 거실에서 아빠랑 과자랑 콜라 먹으면서 TV 보자!',5.5);
+          }
+        }
+      }else{
+        playTone(170,95,0.2,'sawtooth',0.14);
+        $('hwMsg').textContent='❌ 틀렸다… 다시 한 번 차분히 생각해 보자.';
+      }
+    };
+    box.appendChild(b);
+  });
+}
+
+function startSleepParalysisCutscene(){
+  phase='sleepCut';
+  cutT=0;cutStage=0;
+  storyStep='sleepCut';
+  $('hud').classList.add('hide');
+  $('crosshair').classList.add('hide');
+  $('touchUI').classList.add('hide');
+  $('cutsceneUI').classList.remove('hide');
+  $('cutFade').style.opacity='0';
+  torchGroup.visible=false;
+  flashSpot.intensity=0;
+  flashFill.intensity=0;
+  $('cutTime').textContent='✏️ 새벽 1:15 · 내 방 책상';
+  $('cutSub').textContent='2문제는 겨우 풀었다… 3번 문제를 읽으려는데 갑자기 눈꺼풀이 천근만근 무거워진다…';
+}
+
+function updateSleepCutscene(dt,nowSec){
+  cutT+=dt;
+  if(cutT<4.6){
+    const p=cutT/4.6;
+    camera.position.set(127.4,1.52-p*0.45,4.2);
+    camera.rotation.set(-0.35-p*0.55,-Math.PI/2,p*0.18);
+    if(cutT>3.2)$('cutFade').style.opacity='1';
+  }else if(cutT<15.2){
+    if(cutStage<1){
+      cutStage=1;
+      $('cutFade').style.opacity='0';
+      $('cutTime').textContent='👁️ 새벽 3:03 · 가위눌림';
+      $('cutSub').textContent='…눈이 떠졌다. 하지만 손가락 하나 까딱할 수 없다. 가위에 눌렸다…';
+      if(homeLight)homeLight.intensity=0.35;
+      paralysisGhost.visible=true;
+      paralysisGhost.position.set(120.0,0,13.5);
+      playTone(62,38,1.8,'sawtooth',0.16);
+    }
+    const localT=cutT-4.6;
+    const shakeX=Math.sin(nowSec*24)*0.008;
+    const shakeY=Math.cos(nowSec*19)*0.008;
+    camera.position.set(127.6,1.02,11.8);
+    camera.lookAt(121.8+shakeX,1.38+shakeY,8.0);
+    $('vignette').style.boxShadow='inset 0 0 130px rgba(130,8,18,0.68)';
+
+    if(localT<4.2){
+      paralysisGhost.position.z=13.5-localT*1.3;
+      paralysisGhost.lookAt(120.0,1.4,4.0);
+    }else if(localT<7.4){
+      if(cutStage<2){
+        cutStage=2;
+        $('cutSub').textContent='방문 틈 너머로… 집 안에 알 수 없는 시커먼 존재가 돌아다니고 있다… 나를 쳐다보고 있다!!';
+        playTone(1140,860,1.1,'sine',0.14);
+      }
+      paralysisGhost.position.set(120.4,0,8.0);
+      paralysisGhost.lookAt(127.6,1.2,11.8);
+      if(paralysisGhost.userData.head)paralysisGhost.userData.head.rotation.z=Math.sin(nowSec*26)*0.24;
+      $('glitchFx').style.opacity=(Math.random()<0.4?0.36:0.12).toFixed(2);
+    }else{
+      if(cutStage<3){
+        cutStage=3;
+        $('cutSub').textContent='존재가 천천히 거실 어둠 속으로 사라졌다… 숨이 트이며 다시 깊은 잠에 빠져들었다…';
+        $('glitchFx').style.opacity=0;
+      }
+      paralysisGhost.position.z=8.0-(localT-7.4)*1.9;
+      paralysisGhost.lookAt(120.0,1.4,1.0);
+      if(localT>9.4)$('cutFade').style.opacity='1';
+    }
+  }else{
+    enterMorningPhase();
+  }
+}
+
+function enterMorningPhase(){
+  paralysisGhost.visible=false;
+  alleyGhost.visible=false;
+  $('cutsceneUI').classList.add('hide');
+  $('cutFade').style.opacity='0';
+  $('vignette').style.boxShadow='none';
+  $('glitchFx').style.opacity=0;
+
+  storyStep='morningHome';
+  breakfastEaten=false;
+  setDayTheme(true);
+  if(homeLight)homeLight.intensity=2.6;
+  momNpc.visible=true;
+  breakfastGroup.visible=true;
+  classmatesGroup.visible=true;
+  guards.forEach(g=>{g.mesh.visible=true});
+  if(principalNpc)principalNpc.visible=true;
+
+  const dIdx=colliders.indexOf(doorBlocker);
+  if(dIdx>=0)colliders.splice(dIdx,1);
+  const aIdx=colliders.indexOf(alleyBlocker);
+  if(aIdx>=0)colliders.splice(aIdx,1);
+  shutterMesh.visible=false;
+
+  flashlightOn=false;
+  sprintToggle=false;sprinting=false;
+  player.x=125.6;player.z=11.4;player.footY=0;player.y=1.72;player.vx=0;player.vz=0;
+  yaw=Math.PI*0.5;pitch=0;
+  torchGroup.visible=false;
+  flashSpot.intensity=0;flashFill.intensity=0;
+
+  $('hud').classList.remove('hide');
+  $('crosshair').classList.toggle('hide',isMobile);
+  $('touchUI').classList.toggle('hide',!isMobile);
+  phase='play';
+  if(!isMobile)renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();
+  showSub('☀️ 아침이 밝았다. 거실에서 엄마가 차려주신 아침밥을 먹고 학교로 걸어가자.',5.5);
+}
+
+function eatBreakfast(){
+  openNpcModal(
+    '👩 엄마 (거실 식탁)',
+    '<div class="ruleBox warm"><b>"어젯밤 늦게까지 숙제하느라 피곤했지? 얼른 따뜻한 밥 먹고 학교 가렴!"</b>따끈한 밥과 국을 맛있게 먹었다. 어젯밤 가위눌림은 그저 피곤해서 꾼 악몽이었겠지… 이제 집을 나와 학교 1-1 교실로 걸어가자.</div>',
+    [{text:'🍚 잘 먹었습니다! 학교로 출발',cls:'gold',onClick:()=>{
+      breakfastEaten=true;
+      breakfastGroup.visible=false;
+      storyStep='goSchoolMorning';
+      playTone(580,960,0.2,'triangle',0.14);
+      closeNpcModal();
+      showSub('아침밥을 다 먹었다! 밝은 동네 골목길을 걸어 학교 1-1 교실 내 자리로 가자.',5);
+    }}]
+  );
+}
+
+function startBlackoutCutscene(){
+  phase='blackoutCut';
+  cutT=0;cutStage=0;
+  if(document.pointerLockElement)document.exitPointerLock();
+  $('prompt').classList.add('hide');
+  $('hud').classList.add('hide');
+  $('crosshair').classList.add('hide');
+  $('touchUI').classList.add('hide');
+  $('cutsceneUI').classList.remove('hide');
+  $('cutFade').style.opacity='0';
+  $('cutTime').textContent='📖 오전 10:20 · 1-1 교실 수업 중';
+  $('cutSub').textContent='선생님의 수업 소리를 들으며 노트에 필기를 하고 있었다. 평화로운 아침이었다…';
+}
+
+function updateBlackoutCutscene(dt){
+  cutT+=dt;
+  if(cutT<3.8){
+    camera.position.set(-5.0,1.45,32.5);
+    camera.lookAt(-7.8,1.8,38.0);
+  }else if(cutT<8.2){
+    if(cutStage<1){
+      cutStage=1;
+      $('cutFade').style.opacity='1';
+      playTone(180,35,0.65,'sawtooth',0.28);
+      playThunder();
+      setTimeout(()=>{
+        if(phase!=='blackoutCut')return;
+        setDayTheme(false);
+        classmatesGroup.visible=false;
+        guards.forEach(g=>{g.mesh.visible=false});
+        if(principalNpc)principalNpc.visible=false;
+        shutterMesh.visible=true;
+        if(!colliders.includes(doorBlocker))colliders.push(doorBlocker);
+        $('cutFade').style.opacity='0';
+        $('cutTime').textContent='🚨 비상 정전 사태 · 학교 폐쇄';
+        $('cutSub').textContent='퍽!! 갑자기 온 학교가 암흑에 잠기며 정문 셔터가 쾅 닫혔다! 교실의 아이들도 모두 사라졌다…!';
+      },550);
+    }
+    camera.position.set(-5.0,1.65,32.5);
+    camera.lookAt(-7.8,1.6,23.6);
+  }else{
+    startBlackoutEscape();
+  }
+}
+
+function startBlackoutEscape(){
+  $('cutsceneUI').classList.add('hide');
+  $('cutFade').style.opacity='0';
+  $('endModal').classList.add('hide');
+  storyStep='blackoutEscape';
+  breakersDone=0;
+  setDayTheme(false);
+  classmatesGroup.visible=false;
+  guards.forEach(g=>{g.mesh.visible=false});
+  if(principalNpc)principalNpc.visible=false;
+  shutterMesh.visible=true;
+  if(!colliders.includes(doorBlocker))colliders.push(doorBlocker);
+
+  breakers.forEach(br=>{
+    br.done=false;br.grp.visible=true;
+    br.led.material.color.setHex(0xff2222);
+    br.lever.rotation.x=-0.5;
+    br.beam.visible=true;
+  });
+
+  if(schoolGhost)scene.remove(schoolGhost.mesh);
+  const gMesh=buildMonsterMesh('runner');
+  gMesh.position.set(14,0,19.8);
+  scene.add(gMesh);
+  schoolGhost={mesh:gMesh,x:14,y:0,z:19.8,floor:0,repathT:0,soundT:0};
+
+  flashlightOn=true;battery=100;
+  torchGroup.visible=true;
+  sprintToggle=false;sprinting=false;
+  player.x=-5.4;player.z=31.0;player.footY=0;player.y=1.72;player.vx=0;player.vz=0;
+  yaw=0;pitch=0;
+
+  $('hud').classList.remove('hide');
+  $('crosshair').classList.toggle('hide',isMobile);
+  $('touchUI').classList.toggle('hide',!isMobile);
+  phase='play';
+  if(!isMobile)renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();
+  showAlert('🚨 학교 정전 탈출! 차단기 3곳(1층 숙직실·2층 2-2교실·3층 교장실)을 올려 정문을 여세요!',6.0);
+}
+
+function updateAlleyAnomalies(dt){
+  if(storyStep!=='goHome')return;
+  if(alleyStage===0&&player.x>54){
+    alleyStage=1;
+    alleyLightObjs.forEach(l=>{l.on=false;l.bulb.material.color.setHex(0x1e293b)});
+    alleyGhost.visible=true;
+    alleyGhost.position.set(92,0,8.0);
+    alleyGhost.lookAt(player.x,1.4,player.z);
+    playTone(95,42,0.8,'sawtooth',0.2);
+    $('flashOverlay').style.opacity='0.35';
+    setTimeout(()=>{$('flashOverlay').style.opacity='0'},160);
+    showAlert('⚠️ 골목 가로등이 한꺼번에 꺼졌다! 저 앞에 누군가 서 있다…',4.2);
+  }else if(alleyStage===1&&player.x>76){
+    alleyStage=2;
+    alleyGhost.visible=false;
+    playTone(150,55,0.2,'square',0.2);
+    setTimeout(()=>playTone(150,55,0.2,'square',0.22),220);
+    setTimeout(()=>playTone(150,55,0.2,'square',0.24),440);
+    $('glitchFx').style.opacity='0.4';
+    setTimeout(()=>{$('glitchFx').style.opacity='0'},480);
+    showSub('…방금 서 있던 그림자가 사라지고, 등 뒤에서 뛰어오는 발소리가 뚝 멈췄다…',4.5);
+  }else if(alleyStage===2&&player.x>99){
+    alleyStage=3;
+    alleyGhost.visible=true;
+    alleyGhost.position.set(112.5,0,5.2);
+    alleyGhost.lookAt(player.x,1.4,player.z);
+    playTone(720,260,0.9,'triangle',0.16);
+    showSub('…집 문 앞에서 시커먼 그림자가 골목 어둠 속으로 스쳐 지나갔다! 어서 집 안으로 들어가자!',4.5);
+    setTimeout(()=>{alleyGhost.visible=false},1800);
+  }
+}
+
+function updateSchoolGhost(dt,nowSec){
+  if(storyStep!=='blackoutEscape'||!schoolGhost)return;
+  if(breakersDone>=3&&player.z<14.2){
+    scene.remove(schoolGhost.mesh);schoolGhost=null;
+    startAfterBlackoutHome();
+    return;
+  }
+  const g=schoolGhost;
+  const pFloor=player.footY>=7.5?2:(player.footY>=3.2?1:0);
+  if(g.floor!==pFloor){
+    g.repathT+=dt;
+    if(g.repathT>=4.8){
+      g.repathT=0;
+      g.floor=pFloor;
+      g.y=pFloor*4.5;
+      g.x=player.x>0?-15.0:15.0;
+      g.z=19.8;
+      playTone(160,55,0.55,'sawtooth',0.2);
+      showSub('…같은 층 복도 끝에서 기괴한 발소리가 울리기 시작했다!',3.2);
+    }
+    g.mesh.position.set(g.x,g.y,g.z);
+    return;
+  }
+  g.repathT=0;
+
+  let tx=player.x,tz=player.z;
+  const pInRoom=player.z>23.8,gInRoom=g.z>23.8;
+  const doorXFor=(x,fl)=>fl===2?-6.0:(x<0?-7.8:(fl===0?8.4:7.8));
+  if(gInRoom&&!pInRoom){
+    const dxDoor=doorXFor(g.x,g.floor);
+    if(Math.abs(g.x-dxDoor)>1.2){tx=dxDoor;tz=26.2}
+    else{tx=dxDoor;tz=20.2}
+  }else if(!gInRoom&&pInRoom){
+    const dxDoor=doorXFor(player.x,g.floor);
+    if(Math.abs(g.x-dxDoor)>1.2){tx=dxDoor;tz=20.2}
+    else{tx=dxDoor;tz=26.0}
+  }else if(gInRoom&&pInRoom&&Math.sign(g.x)!==Math.sign(player.x)&&g.floor<2){
+    const dxDoor=doorXFor(g.x,g.floor);
+    tx=dxDoor;tz=20.2;
+  }
+
+  const dx=tx-g.x,dz=tz-g.z,dStep=Math.hypot(dx,dz)||0.001;
+  const spd=4.45;
+  g.x+=(dx/dStep)*spd*dt;
+  g.z+=(dz/dStep)*spd*dt;
+  g.mesh.position.set(g.x,g.y,g.z);
+  g.mesh.lookAt(tx,g.y+1.4,tz);
+  if(g.mesh.userData.legL){
+    const sw=Math.sin(nowSec*13)*0.65;
+    g.mesh.userData.legL.rotation.x=sw;
+    g.mesh.userData.legR.rotation.x=-sw;
+  }
+
+  const dist=Math.hypot(player.x-g.x,player.z-g.z);
+  g.soundT-=dt;
+  if(g.soundT<=0){
+    g.soundT=0.45;
+    playTone(115,48,0.14,'sawtooth',clamp(0.2*(1-dist/30),0.02,0.2));
+  }
+  const danger=clamp(1-(dist-1.8)/18,0,1);
+  $('vignette').style.boxShadow=`inset 0 0 ${Math.round(danger*145)}px rgba(160,12,24,${(danger*0.85).toFixed(2)})`;
+  $('glitchFx').style.opacity=(danger*0.35*(Math.random()<0.35?1.3:0.5)).toFixed(2);
+
+  if(dist<1.65){
+    triggerDeath('school');
+  }
+}
+
+function resetGame(fromMountain){
+  clearMonster();
+  if(schoolGhost){scene.remove(schoolGhost.mesh);schoolGhost=null}
+  alleyGhost.visible=false;
+  paralysisGhost.visible=false;
+  momNpc.visible=false;
+  breakfastGroup.visible=false;
+  classmatesGroup.visible=false;
+  guards.forEach(g=>{g.mesh.visible=true});
+  if(principalNpc)principalNpc.visible=true;
+  shutterMesh.visible=false;
+  breakers.forEach(br=>{br.done=false;br.grp.visible=false});
+  alleyLightObjs.forEach(l=>{l.on=true;l.bulb.material.color.setHex(0xffe494)});
+  if(homeLight)homeLight.intensity=2.4;
+
+  storyStep='mountain';
+  alleyStage=0;breakersDone=0;breakfastEaten=false;
+  cluesFound=0;playTime=0;
+  flashlightOn=true;battery=100;sprintToggle=false;sprinting=false;runDuration=0;
+  pitch=0;camRoll=0;player.vx=0;player.vz=0;
+  monsterCooldown=36+Math.random()*16;
+  spookTimer=18+Math.random()*16;
+  clues.forEach(cl=>{cl.taken=false;cl.mesh.visible=true;cl.beam.visible=true});
+  $('runHint').textContent='🚶 걷기 상태 (Shift 1회 눌러 달리기 전환)';
+  $('runHint').style.color='#94a3b8';
+  if($('tbRun'))$('tbRun').classList.remove('active');
+  if(!colliders.includes(alleyBlocker))colliders.push(alleyBlocker);
+
+  if(fromMountain){
+    missionAccepted=true;signRead=true;signAutoShown=true;
+    const idx=colliders.indexOf(doorBlocker);if(idx>=0)colliders.splice(idx,1);
+    player.x=0;player.z=-45.2;player.footY=0;yaw=0;
+  }else{
+    missionAccepted=false;signRead=false;signAutoShown=false;
+    if(!colliders.includes(doorBlocker))colliders.push(doorBlocker);
+    player.x=0;player.z=19.5;player.footY=0;yaw=Math.PI*0.5;
+  }
+  player.y=player.footY+1.72;
+
+  $('titleModal').classList.add('hide');
+  $('endModal').classList.add('hide');
+  $('pauseModal').classList.add('hide');
+  $('signModal').classList.add('hide');
+  $('npcModal').classList.add('hide');
+  $('hwModal').classList.add('hide');
+  $('cutsceneUI').classList.add('hide');
+  $('hud').classList.remove('hide');
+  $('crosshair').classList.toggle('hide',isMobile);
+  $('touchUI').classList.toggle('hide',!isMobile);
+  document.body.classList.toggle('mob',isMobile);
+  setDayTheme(false);
+  torchGroup.visible=true;
+  phase='play';
+  initAudio();
+  if(!isMobile)renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();
+  showSub(fromMountain?'다시 뒷산 입구다. 수칙을 기억하고 들어가자.':'서쪽 계단으로 올라가 3층 교장실에 들르자. 1-1 교실의 내 필통도 챙길 수 있다.',5);
+}
+
+function updateGuards(dt,nowSec){
+  for(const gd of guards){
+    const nearPl=Math.abs(player.footY-gd.y)<1.4&&Math.hypot(player.x-gd.x,player.z-gd.z)<3.2;
+    if(nearPl){
+      gd.mesh.lookAt(player.x,gd.y+1.4,player.z);
+      gd.mesh.userData.legL.rotation.x*=0.8;
+      gd.mesh.userData.legR.rotation.x*=0.8;
+      continue;
+    }
+    if(gd.wait>0){
+      gd.wait-=dt;
+      gd.mesh.userData.legL.rotation.x*=0.85;
+      gd.mesh.userData.legR.rotation.x*=0.85;
+      continue;
+    }
+    gd.x+=gd.dir*gd.speed*dt;
+    if(gd.x>=gd.maxX){gd.x=gd.maxX;gd.dir=-1;gd.wait=1.4}
+    else if(gd.x<=gd.minX){gd.x=gd.minX;gd.dir=1;gd.wait=1.4}
+    gd.mesh.position.set(gd.x,gd.y,gd.z);
+    gd.mesh.rotation.y=gd.dir>0?Math.PI/2:-Math.PI/2;
+    const sw=Math.sin(nowSec*5.6)*0.45;
+    gd.mesh.userData.legL.rotation.x=sw;
+    gd.mesh.userData.legR.rotation.x=-sw;
+    gd.mesh.userData.armL.rotation.x=-sw*0.6;
+  }
+  if(principalNpc){
+    if(player.footY>=8.2&&Math.hypot(player.x+6,player.z-35.2)<9){
+      principalNpc.lookAt(player.x,10.5,player.z);
+    }
+  }
+}
+
+function updateMonster(dt,moved,nowSec){
+  if(isInsideSchool(player.x,player.z)){
+    if(activeMonster)clearMonster('학교 건물 안으로 들어왔다. 괴물이 쫓아오지 못한다.');
+    return;
+  }
+  if(!activeMonster){
+    if(player.z<-66){
+      monsterCooldown-=dt;
+      if(monsterCooldown<=0)spawnMonster();
+      spookTimer-=dt;
+      if(spookTimer<=0){
+        spookTimer=18+Math.random()*22;
+        playSpookSound();
+      }
+    }
+    return;
+  }
+  const m=activeMonster;
+  m.life+=dt;
+  const dx=player.x-m.x,dz=player.z-m.z,dist=Math.hypot(dx,dz)||0.001;
+  const dirX=dx/dist,dirZ=dz/dist;
+  const lookX=-Math.sin(yaw),lookZ=-Math.cos(yaw);
+  const dot=lookX*(-dirX)+lookZ*(-dirZ);
+  const lookingAt=dot>0.72&&flashlightOn&&battery>2&&dist<42;
+
+  m.soundT-=dt;
+  if(m.soundT<=0){
+    m.soundT=m.type==='runner'?0.28:(m.type==='rain'?1.7:2.1);
+    if(m.type==='shadow')playTone(74,42,0.6,'sawtooth',clamp(0.22*(1-dist/42),0.02,0.22));
+    else if(m.type==='white')playTone(1120,1360,0.48,'sine',clamp(0.14*(1-dist/42),0.02,0.14));
+    else if(m.type==='runner')playTone(130,52,0.12,'square',clamp(0.22*(1-dist/48),0.03,0.22));
+    else playTone(490,210,0.75,'triangle',clamp(0.18*(1-dist/42),0.02,0.18));
+  }
+
+  let speed=0;
+  if(m.type==='shadow'){
+    if(!flashlightOn&&!moved){
+      m.calm+=dt;
+      speed=0.7;
+      m.x+=-dirZ*speed*dt;
+      m.z+=dirX*speed*dt;
+      if(m.calm>=2.8){clearMonster('붉은 눈이 어둠 속으로 스며들어 사라졌다...');return}
+    }else{
+      m.calm=Math.max(0,m.calm-dt*0.8);
+      speed=flashlightOn?5.8:3.6;
+      if(moved)speed+=1.3;
+      m.x+=dirX*speed*dt;
+      m.z+=dirZ*speed*dt;
+    }
+  }else if(m.type==='white'){
+    if(lookingAt){
+      m.litT+=dt;
+      speed=0;
+      if(m.litT>=4.0||dist>33){clearMonster('노란 빛을 버티지 못한 백면이 연기처럼 사라졌다.');return}
+    }else{
+      speed=dist<16?8.2:6.2;
+      m.x+=dirX*speed*dt;
+      m.z+=dirZ*speed*dt;
+    }
+  }else if(m.type==='runner'){
+    speed=6.92;
+    m.x+=dirX*speed*dt;
+    m.z+=dirZ*speed*dt;
+  }else{
+    if(sprinting){
+      m.enraged=true;
+      speed=9.4;
+      m.x+=dirX*speed*dt;
+      m.z+=dirZ*speed*dt;
+    }else{
+      m.calm+=dt;
+      speed=m.enraged?3.6:2.2;
+      m.x+=dirX*speed*dt;
+      m.z+=dirZ*speed*dt;
+      if(m.calm>=5.2&&dist>11){clearMonster('울음소리가 빗속으로 멀어졌다...');return}
+    }
+  }
+
+  m.z=Math.min(m.z,14.5);
+  m.mesh.position.set(m.x,getOutdoorH(m.x,m.z),m.z);
+  m.mesh.lookAt(player.x,m.mesh.position.y+1.4,player.z);
+  if(m.mesh.userData.head){
+    m.mesh.userData.head.rotation.z=Math.sin(nowSec*19)*0.18;
+  }
+  if(m.type==='runner'&&m.mesh.userData.legL){
+    const sw=Math.sin(nowSec*18)*0.75;
+    m.mesh.userData.legL.rotation.x=sw;
+    m.mesh.userData.legR.rotation.x=-sw;
+  }
+
+  const danger=clamp(1-(dist-2)/28,0,1);
+  const vCol=m.type==='runner'?'130,20,180':'175,8,14';
+  $('vignette').style.boxShadow=`inset 0 0 ${Math.round(danger*145)}px rgba(${vCol},${(danger*0.85).toFixed(2)})`;
+  $('glitchFx').style.opacity=(danger*(m.type==='white'?0.48:0.26)*(Math.random()<0.35?1.4:0.5)).toFixed(2);
+
+  heartT-=dt;
+  if(dist<28&&heartT<=0){
+    heartT=clamp(0.26+dist*0.03,0.26,1.0);
+    playTone(64,38,0.14,'sine',0.26*danger);
+  }
+
+  if(dist<1.85){
+    triggerDeath(m.type);
+    return;
+  }
+  if(m.type!=='runner'&&m.life>30&&dist>30){
+    clearMonster('괴물의 기척이 멀어졌다...');
+  }
+}
+
+function resolveMovement(nx,nz){
+  nx=clamp(nx,-130,134);
+  nz=clamp(nz,-424,storyStep==='survival7'?118:39.4);
+  const r=player.r,fy=player.footY;
+  for(let pass=0;pass<2;pass++){
+    for(let i=0;i<colliders.length;i++){
+      const c=colliders[i];
+      if(c.y0!==undefined&&(fy+1.45<=c.y0||fy>=c.y1-0.25))continue;
+      if(c.type==='box'){
+        const cx=clamp(nx,c.x0,c.x1),cz=clamp(nz,c.z0,c.z1);
+        const dx=nx-cx,dz=nz-cz,d2=dx*dx+dz*dz;
+        if(d2<r*r){
+          const d=Math.sqrt(d2);
+          if(d>0.0001){
+            nx=cx+(dx/d)*r;
+            nz=cz+(dz/d)*r;
+          }else{
+            const dl=Math.abs(nx-c.x0),dr=Math.abs(c.x1-nx),dt=Math.abs(nz-c.z0),db=Math.abs(c.z1-nz);
+            const mn=Math.min(dl,dr,dt,db);
+            if(mn===dl)nx=c.x0-r;
+            else if(mn===dr)nx=c.x1+r;
+            else if(mn===dt)nz=c.z0-r;
+            else nz=c.z1+r;
+          }
+        }
+      }else{
+        const dx=nx-c.x,dz=nz-c.z,rr=c.r+r,d2=dx*dx+dz*dz;
+        if(d2<rr*rr&&d2>0.0001){
+          const d=Math.sqrt(d2);
+          nx=c.x+(dx/d)*rr;
+          nz=c.z+(dz/d)*rr;
+        }
+      }
+    }
+  }
+  player.x=nx;
+  player.z=nz;
+}
+
+function updatePlayer(dt){
+  let ix=0,iz=0;
+  if(keys.KeyW||keys.ArrowUp)iz+=1;
+  if(keys.KeyS||keys.ArrowDown)iz-=1;
+  if(keys.KeyD||keys.ArrowRight)ix+=1;
+  if(keys.KeyA||keys.ArrowLeft)ix-=1;
+  if(isMobile){
+    ix+=touchState.mx;
+    iz-=touchState.my;
+  }
+  const len=Math.hypot(ix,iz);
+  const inputMoved=len>0.12;
+  if(len>1){ix/=len;iz/=len}
+
+  sprinting=sprintToggle&&inputMoved;
+  const targetSpd=sprinting?7.0:3.7;
+  const sinY=Math.sin(yaw),cosY=Math.cos(yaw);
+  const tvx=inputMoved?(-sinY*iz+cosY*ix)*targetSpd:0;
+  const tvz=inputMoved?(-cosY*iz-sinY*ix)*targetSpd:0;
+
+  const accel=inputMoved?(sprinting?8.5:11.0):10.5;
+  const blend=Math.min(1,dt*accel);
+  player.vx+=(tvx-player.vx)*blend;
+  player.vz+=(tvz-player.vz)*blend;
+
+  const curSpd=Math.hypot(player.vx,player.vz);
+  const moved=curSpd>0.35;
+  if(curSpd>0.04)resolveMovement(player.x+player.vx*dt,player.z+player.vz*dt);
+
+  const groundY=getWalkableY(player.x,player.z,player.footY);
+  player.footY+=(groundY-player.footY)*Math.min(1,dt*18);
+
+  if(sprinting&&moved){
+    runDuration+=dt;
+    breathT-=dt;
+    if(runDuration>3.5&&breathT<=0){
+      breathT=0.72;
+      playBreath();
+    }
+  }else{
+    runDuration=Math.max(0,runDuration-dt*1.8);
+  }
+
+  if(moved){
+    bobT+=dt*(sprinting?13.2:7.8);
+    stepAcc+=dt*(curSpd*0.42);
+    if(stepAcc>=1){stepAcc=0;playFootstep()}
+  }else{
+    bobT=0;stepAcc=0.65;
+  }
+
+  const bobY=moved?Math.sin(bobT)*(sprinting?0.105:0.048):0;
+  const bobX=moved?Math.cos(bobT*0.5)*(sprinting?0.055:0.022):0;
+  const targetRoll=-ix*0.024+(moved&&sprinting?Math.sin(bobT*0.5)*0.018:0);
+  camRoll+=(targetRoll-camRoll)*Math.min(1,dt*9);
+
+  player.y+=(player.footY+1.72+bobY-player.y)*Math.min(1,dt*16);
+  camera.position.set(player.x+Math.cos(yaw)*bobX,player.y,player.z-Math.sin(yaw)*bobX);
+  camera.rotation.set(pitch,yaw,camRoll);
+
+  const targetFov=sprinting&&moved?79:72;
+  if(Math.abs(camera.fov-targetFov)>0.05){
+    camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*7);
+    camera.updateProjectionMatrix();
+  }
+
+  if(flashlightOn){
+    battery=Math.max(0,battery-dt*0.55);
+    if(battery<=0){
+      flashlightOn=false;
+      showSub('손전등 배터리가 바닥났다! 잠시 꺼두면 충전된다.',3);
+    }
+  }else{
+    battery=Math.min(100,battery+dt*7.5);
+  }
+
+  let flick=1;
+  if(flashlightOn&&battery<15&&Math.random()<0.18)flick=0.25;
+  if(flashlightOn&&activeMonster&&Math.hypot(player.x-activeMonster.x,player.z-activeMonster.z)<16&&Math.random()<0.22)flick=0.3;
+  flashSpot.intensity=flashlightOn?5.6*flick:0;
+  flashFill.intensity=flashlightOn?0.75*flick:0;
+  beamCone.visible=flashlightOn&&flick>0.4;
+  torchLens.material.color.setHex(flashlightOn?0xffea75:0x1b222c);
+  torchGroup.position.set(0.3+Math.cos(bobT*0.5)*(sprinting?0.032:0.014),-0.27+Math.abs(Math.sin(bobT*0.5))*(sprinting?0.036:0.015),-0.48);
+
+  if(missionAccepted&&!signAutoShown&&player.z<-47.4){
+    openSignModal();
+  }
+
+  return moved;
+}
+
+function updateRainAndEnv(dt,nowSec){
+  const isDayNow=(storyStep==='morningHome'||storyStep==='goSchoolMorning'||(phase==='cutscene'&&cutT<6.8));
+  const indoors=isAnyIndoor(player.x,player.z);
+  const inSchool=isInsideSchool(player.x,player.z);
+  const curFl=player.footY>=7.5?2:(player.footY>=3.2?1:0);
+  $('rainFx').style.opacity=(indoors||isDayNow)?'0':'0.26';
+
+  if(isDayNow){
+    rainLines.visible=false;
+    for(const sp of splashes)sp.mesh.visible=false;
+    if(actx&&rainGain)rainGain.gain.value=0.001;
+    if(actx&&droneGain)droneGain.gain.value=0.001;
+    for(let fl=0;fl<3;fl++)for(const item of floorLights[fl])item.light.visible=inSchool&&fl===curFl;
+    return;
+  }
+
+  for(let fl=0;fl<3;fl++){
+    const active=indoors&&fl===curFl;
+    for(const item of floorLights[fl]){
+      item.light.visible=active;
+    }
+  }
+
+  if(pooledClueLight){
+    let best=null,bestD=28;
+    for(const cl of clues){
+      if(cl.taken)continue;
+      const d=Math.hypot(player.x-cl.x,player.z-cl.z);
+      if(d<bestD){bestD=d;best=cl}
+    }
+    if(best&&!indoors){
+      pooledClueLight.visible=true;
+      pooledClueLight.position.set(best.x,best.y+1.4,best.z);
+    }else{
+      pooledClueLight.visible=false;
+    }
+  }
+
+  if(actx&&rainGain&&rainFilter){
+    const tgtFreq=indoors?360:1900;
+    const tgtVol=indoors?0.045:0.13;
+    rainFilter.frequency.value+=(tgtFreq-rainFilter.frequency.value)*Math.min(1,dt*4);
+    rainGain.gain.value+=(tgtVol-rainGain.gain.value)*Math.min(1,dt*4);
+    if(droneGain){
+      const tgtDrone=player.z<-52?0.042:(indoors?0.012:0.022);
+      droneGain.gain.value+=(tgtDrone-droneGain.gain.value)*Math.min(1,dt*2);
+    }
+  }
+
+  if(!indoors){
+    rainLines.visible=true;
+    const arr=rainGeo.attributes.position.array;
+    const wx=-3.2,wz=-1.6;
+    const refX=phase==='play'?player.x:camera.position.x;
+    const refY=phase==='play'?player.footY:0;
+    const refZ=phase==='play'?player.z:camera.position.z;
+    for(let i=0;i<rainCount;i++){
+      const d=rainDrops[i];
+      d.y-=d.spd*dt;
+      d.x+=wx*dt;
+      d.z+=wz*dt;
+      if(d.y<refY-3){
+        d.x=refX+(Math.random()-0.5)*46;
+        d.y=refY+14+Math.random()*12;
+        d.z=refZ+(Math.random()-0.5)*46;
+      }
+      const idx=i*6;
+      if(isAnyIndoor(d.x,d.z)){
+        arr[idx]=arr[idx+1]=arr[idx+2]=arr[idx+3]=arr[idx+4]=arr[idx+5]=0;
+      }else{
+        arr[idx]=d.x;arr[idx+1]=d.y;arr[idx+2]=d.z;
+        arr[idx+3]=d.x-wx*0.035*d.len;arr[idx+4]=d.y+d.len;arr[idx+5]=d.z-wz*0.035*d.len;
+      }
+    }
+    rainGeo.attributes.position.needsUpdate=true;
+  }else{
+    rainLines.visible=false;
+  }
+
+  for(let i=0;i<splashes.length;i++){
+    const sp=splashes[i];
+    if(indoors){sp.mesh.visible=false;continue}
+    sp.t+=dt;
+    if(sp.t>=sp.life){
+      sp.t=0;
+      const sx=player.x+(Math.random()-0.5)*26,sz=player.z+(Math.random()-0.5)*26;
+      if(isAnyIndoor(sx,sz)){sp.mesh.visible=false;continue}
+      sp.mesh.visible=true;
+      sp.mesh.position.set(sx,getOutdoorH(sx,sz)+0.04,sz);
+    }
+    if(sp.mesh.visible){
+      const k=sp.t/sp.life;
+      sp.mesh.scale.setScalar(0.5+k*2.2);
+      sp.mesh.material.opacity=(1-k)*0.38;
+    }
+  }
+
+  lightningT-=dt;
+  if(lightningT<=0){
+    lightningT=12+Math.random()*18;
+    flashAlpha=0.82;
+    playThunder();
+  }
+  if(flashAlpha>0){
+    flashAlpha=Math.max(0,flashAlpha-dt*2.4);
+    $('flashOverlay').style.opacity=((indoors?0.12:0.34)*flashAlpha).toFixed(2);
+    ambLight.intensity=0.2+flashAlpha*(indoors?0.45:1.9);
+  }
+
+  for(let i=0;i<flickerLights.length;i++){
+    const fl=flickerLights[i];
+    if(!fl.light.visible)continue;
+    const wave=Math.sin(nowSec*fl.speed+i*2.1);
+    fl.light.intensity=wave>0.82?fl.base*0.2:fl.base*(0.88+0.12*Math.sin(nowSec*3+i));
+  }
+
+  for(let i=0;i<clues.length;i++){
+    const cl=clues[i];
+    if(!cl.taken){
+      cl.mesh.rotation.y+=dt*0.9;
+      cl.mesh.position.y=cl.y+0.95+Math.sin(nowSec*2.5+i)*0.07;
+    }
+  }
+  for(let i=0;i<easterEggs.length;i++){
+    const eg=easterEggs[i];
+    if(!eg.found)eg.mesh.rotation.y+=dt*1.2;
+  }
+}
+
+function updateHUD(){
+  let zName='🏫 학교 1층 로비';
+  if(isInsideHome(player.x,player.z)){
+    zName=player.x>122.6?'🛏️ 우리 집 · 내 방':'🏠 우리 집 · 거실';
+  }else if(player.x>=38&&player.x<=114&&player.z>=2&&player.z<=14){
+    zName=(storyStep==='goSchoolMorning'||storyStep==='morningHome')?'☀️ 아침 동네 골목길':'🌧️ 밤중의 동네 골목길';
+  }else if(isInsideSchool(player.x,player.z)){
+    if(player.footY>=8.2){
+      zName=(player.x>=-14&&player.x<=2&&player.z>23.5)?'👔 3층 교장실':'🏫 학교 3층 복도';
+    }else if(player.footY>=3.8){
+      zName='🏫 학교 2층 복도';
+    }else if(player.footY>0.6){
+      zName='🪜 학교 계단';
+    }else{
+      zName='🏫 학교 1층 복도';
+    }
+  }else if(player.z<=16&&player.z>-46)zName=(storyStep==='goSchoolMorning')?'☀️ 아침 학교 운동장':'⚽ 폭우 속 학교 운동장';
+  else if(player.z<=-46&&player.z>-68)zName='⚠️ 뒷산 등산로 입구';
+  else if(player.z<=-68&&player.z>-145)zName='🌲 뒷산 초입 · 산스장';
+  else if(player.z<=-145&&player.z>-220)zName='🏚️ 뒷산 중턱 · 폐정자';
+  else if(player.z<=-220&&player.z>-295)zName='💧 깊은 산길 · 약수터';
+  else if(player.z<=-295&&player.z>-370)zName='🪨 안개 낀 돌탑 갈림길';
+  else if(player.z<=-370)zName='📡 뒷산 정상 송신탑';
+  $('zoneName').textContent=zName;
+
+  if(isInsideBunker(player.x,player.z))$('zoneName').textContent='🚪 시내 어두운 지하창고';
+  else if(isInsideStore(player.x,player.z))$('zoneName').textContent=player.x<75?'🏪 24시 대형 식료품점':'🚓 시내 파출소 · 보급소';
+  else if(storyStep==='survival7'&&player.z>18)$('zoneName').textContent=player.x>88&&player.z<62?'⛺ 피난민 임시 거점':'🏙️ 비상사태 시내 생존 구역';
+
+  if(storyStep==='goHome'){
+    $('objText').textContent=isInsideHome(player.x,player.z)
+      ?'내 방 책상으로 가서 오늘의 숙제 2문제를 푸세요.'
+      :'1층 정문 밖 동쪽 골목길을 따라 집으로 돌아가세요.';
+  }else if(storyStep==='morningHome'){
+    $('objText').textContent='거실 식탁에서 엄마가 차려주신 아침밥을 먹으세요.';
+  }else if(storyStep==='goSchoolMorning'){
+    $('objText').textContent='집을 나와 골목길을 걸어 학교 1층 1-1 교실 내 자리에 앉으세요.';
+  }else if(storyStep==='blackoutEscape'){
+    $('objText').textContent=breakersDone<3
+      ?`⚡ 비상 전력 차단기 가동 (${breakersDone} / 3) · 1층 숙직실 · 2층 2-2교실 · 3층 교장실`
+      :'🚪 정문 셔터가 열렸다! 1층 정문 밖으로 즉시 탈출하세요!';
+  }else if(storyStep==='afterBlackoutHome'){
+    $('objText').textContent=isInsideHome(player.x,player.z)
+      ?'내 방 책상으로 가서 남은 숙제(3~5번)를 마저 푸세요.'
+      :'겨우 학교를 탈출했다! 동쪽 골목길을 지나 집으로 돌아가세요.';
+  }else if(storyStep==='watchTvWithDad'){
+    $('objText').textContent='숙제는 나중에! 거실 테이블에서 아빠와 과자·콜라를 먹으며 TV를 보세요.';
+  }else if(storyStep==='survival7'){
+    $('objText').textContent=surv.heliArrived
+      ?'🚁 구조 헬기 도착! 학교 운동장으로 달려가 민우와 탑승하세요!'
+      :'민우와 함께 시내(식료품점·피난민·지하창고·파출소)를 탐색하며 7일차 아침 7시까지 생존하세요!';
+  }else if(!missionAccepted){
+    $('objText').textContent='서쪽 계단(1→2층) → 동쪽 계단(2→3층)으로 올라가 불 켜진 3층 교장실의 교장 선생님을 만나세요.';
+  }else if(!signRead){
+    $('objText').textContent='1층 정문으로 나가 운동장을 지나 뒷산 입구의 경고 안내판을 확인하세요.';
+  }else if(cluesFound<5){
+    $('objText').textContent=`뒷산 실종자 기록 회수 (${cluesFound} / 5) · 노란 말뚝 등산로를 따라가세요.`;
+  }else{
+    $('objText').textContent='기록 5개 회수 완료! 학교 3층 교장실로 돌아가 교장 선생님께 보고하세요!';
+  }
+
+  $('flashState').textContent=`🔦 노란 손전등 ${flashlightOn?'ON':'OFF'} (F)`;
+  $('batText').textContent=Math.round(battery)+'%';
+  $('batFill').style.width=battery+'%';
+  $('eggHud').textContent=`🥚 교실 이스터에그: ${eggsFound} / ${easterEggs.length}`;
+
+  let pText='';
+  if((storyStep==='goHome'||storyStep==='afterBlackoutHome')&&isInsideHome(player.x,player.z)&&Math.hypot(player.x-128.6,player.z-4.2)<3.0){
+    pText=isMobile?'✏️ [확인] 책상에서 숙제 풀기':'✏️ [E] 책상에서 숙제 풀기';
+  }else if(storyStep==='watchTvWithDad'&&isInsideHome(player.x,player.z)&&Math.hypot(player.x-118.2,player.z-10.8)<3.5){
+    pText=isMobile?'🍪 [확인] 아빠와 과자·콜라 먹으며 TV 보기':'🍪 [E] 아빠와 과자·콜라 먹으며 TV 보기';
+  }else if(storyStep==='morningHome'&&!breakfastEaten&&isInsideHome(player.x,player.z)&&Math.hypot(player.x-118.2,player.z-4.2)<3.4){
+    pText=isMobile?'🍚 [확인] 엄마가 해준 아침밥 먹기':'🍚 [E] 엄마가 해준 아침밥 먹기';
+  }else if(storyStep==='survival7'){
+    if(surv.heliArrived&&Math.hypot(player.x,player.z+18)<8.0){
+      pText=isMobile?'🚁 [확인] 민우와 구조 헬기 탑승하기!':'🚁 [E] 민우와 구조 헬기 탑승하기!';
+    }
+    if(!pText){
+      for(const it of lootItems){
+        if(!it.taken&&Math.abs(player.footY-it.y)<1.8&&Math.hypot(player.x-it.x,player.z-it.z)<2.8){
+          pText=(isMobile?'🎒 [확인] ':'🎒 [E] ')+it.name+' 줍기';
+          break;
+        }
+      }
+    }
+    if(!pText){
+      for(const rf of refugeeNpcs){
+        if(Math.hypot(player.x-rf.x,player.z-rf.z)<3.2){
+          pText=(isMobile?'💬 [확인] ':'💬 [E] ')+rf.name+'와 대화';
+          break;
+        }
+      }
+    }
+    if(!pText&&minwooNpc&&minwooNpc.visible&&Math.hypot(player.x-minwooNpc.position.x,player.z-minwooNpc.position.z)<3.0){
+      pText=isMobile?'🧑 [확인] 민우와 대화':'🧑 [E] 민우와 대화';
+    }
+  }else if(storyStep==='goSchoolMorning'&&player.footY<1.2&&Math.hypot(player.x+5.0,player.z-32.5)<3.0){
+    pText=isMobile?'📖 [확인] 내 자리에 앉아 수업 듣기':'📖 [E] 내 자리에 앉아 수업 듣기';
+  }else if(storyStep==='blackoutEscape'){
+    for(const br of breakers){
+      if(!br.done&&Math.abs(player.footY-br.y)<1.5&&Math.hypot(player.x-br.x,player.z-br.z)<3.0){
+        pText=(isMobile?'⚡ [확인] ':'⚡ [E] ')+br.name+' 올리기';
+        break;
+      }
+    }
+  }
+  if(!pText&&principalNpc&&principalNpc.visible&&player.footY>=8.2&&Math.hypot(player.x+6,player.z-35.2)<4.2){
+    pText=isMobile?'👔 [확인] 교장 선생님과 대화하기':'👔 [E] 교장 선생님과 대화하기';
+  }
+  if(!pText){
+    for(const gd of guards){
+      if(gd.mesh.visible&&Math.abs(player.footY-gd.y)<1.4&&Math.hypot(player.x-gd.x,player.z-gd.z)<3.4){
+        pText=(isMobile?'👮 [확인] ':'👮 [E] ')+gd.name+'에게 말 걸기';
+        break;
+      }
+    }
+  }
+  if(!pText){
+    for(const eg of easterEggs){
+      if(!eg.found&&Math.abs(player.footY-eg.floorY)<1.5&&Math.hypot(player.x-eg.x,player.z-eg.z)<2.8){
+        pText=(isMobile?'🥚 [확인] ':'🥚 [E] ')+eg.name+' 살펴보기';
+        break;
+      }
+    }
+  }
+  if(!pText&&!missionAccepted&&player.footY<1.2&&Math.abs(player.x)<3.2&&Math.abs(player.z-16.6)<2.2){
+    pText='🚪 [잠김] 먼저 3층 교장실에서 교장 선생님의 미션을 받으세요';
+  }
+  if(!pText&&storyStep==='blackoutEscape'&&breakersDone<3&&player.footY<1.2&&Math.abs(player.x)<3.2&&Math.abs(player.z-16.6)<2.4){
+    pText=`🚪 [폐쇄됨] 비상 전력 차단기 ${3-breakersDone}개를 더 올리세요`;
+  }
+  if(!pText&&Math.hypot(player.x-3.2,player.z+46.4)<5.2){
+    pText=isMobile?'📜 [확인] 괴물 행동 수칙 안내판 읽기':'📜 [E] 괴물 행동 수칙 안내판 읽기';
+  }
+  if(!pText){
+    for(const cl of clues){
+      if(!cl.taken&&Math.hypot(player.x-cl.x,player.z-cl.z)<3.8){
+        pText=(isMobile?'📄 [확인] ':'📄 [E] ')+cl.name+' 회수';
+        break;
+      }
+    }
+  }
+  const pEl=$('prompt');
+  if(pText){pEl.textContent=pText;pEl.classList.remove('hide')}
+  else pEl.classList.add('hide');
+}
+
+function setModeUI(mob){
+  isMobile=mob;
+  $('modePC').classList.toggle('on',!mob);
+  $('modeMob').classList.toggle('on',mob);
+  $('ctrlGuide').textContent=mob
+    ?'왼쪽 조이스틱 이동 · 오른쪽 화면 드래그 시점 · 우측 버튼(확인/손전등/달리기 토글)'
+    :'WASD 이동 · 마우스 시점 · Shift 달리기 전환 · F 노란 손전등 · E 대화/회수 · H 괴물 수칙';
+}
+
+function pauseGame(){
+  if(phase!=='play')return;
+  phase='pause';
+  if(document.pointerLockElement)document.exitPointerLock();
+  $('pauseModal').classList.remove('hide');
+}
+
+function resumeGame(){
+  $('pauseModal').classList.add('hide');
+  phase='play';
+  if(!isMobile)renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();
+}
+
+$('modePC').onclick=()=>setModeUI(false);
+$('modeMob').onclick=()=>setModeUI(true);
+$('btnStart').onclick=startOpeningCutscene;
+$('btnSkipCut').onclick=finishCutscene;
+$('btnSignClose').onclick=closeSignModal;
+$('btnRules').onclick=()=>{if(phase==='play')openSignModal()};
+$('btnPause').onclick=()=>{if(phase==='play')pauseGame()};
+$('btnResume').onclick=resumeGame;
+$('btnShowRules').onclick=()=>{$('pauseModal').classList.add('hide');openSignModal()};
+$('btnRestartAll').onclick=startOpeningCutscene;
+$('btnRetryChapter').onclick=startBlackoutEscape;
+$('btnRetryMount').onclick=()=>resetGame(true);
+$('btnRetrySchool').onclick=()=>resetGame(false);
+$('prompt').onclick=tryInteract;
+
+renderer.domElement.addEventListener('click',()=>{
+  if(phase==='play'&&!isMobile&&!document.pointerLockElement){
+    renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();
+  }
+});
+
+document.addEventListener('pointerlockchange',()=>{
+  if(document.pointerLockElement===renderer.domElement){
+    lockIgnoreFrames=3;
+  }else if(phase==='play'&&!isMobile){
+    pauseGame();
+  }
+});
+
+document.addEventListener('mousemove',e=>{
+  if(phase!=='play'||isMobile||document.pointerLockElement!==renderer.domElement)return;
+  if(lockIgnoreFrames>0){lockIgnoreFrames--;return}
+  if(Math.abs(e.movementX)>110||Math.abs(e.movementY)>110)return;
+  const mx=clamp(e.movementX,-60,60),my=clamp(e.movementY,-60,60);
+  yaw-=mx*0.0022;
+  pitch=clamp(pitch-my*0.0022,-1.18,1.18);
+});
+
+addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if((phase==='cutscene'||phase==='sleepCut'||phase==='blackoutCut')&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape')){
+    e.preventDefault();
+    if(phase==='cutscene')finishCutscene();
+    else if(phase==='sleepCut')enterMorningPhase();
+    else startBlackoutEscape();
+    return;
+  }
+  if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&!e.repeat&&phase==='play')toggleSprint();
+  if(e.code==='KeyF'&&phase==='play')toggleFlashlight();
+  if(e.code==='KeyE'&&phase==='play')tryInteract();
+  if(e.code==='KeyH'){
+    if(phase==='play')openSignModal();
+    else if(phase==='sign')closeSignModal();
+  }
+  if(e.code==='Escape'){
+    if(phase==='sign')closeSignModal();
+    else if(phase==='npc')closeNpcModal();
+    else if(phase==='pause')resumeGame();
+  }
+});
+addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;touchState.mx=0;touchState.my=0});
+
+const joyArea=$('joyArea'),joyKnob=$('joyKnob'),lookArea=$('lookArea');
+joyArea.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  touchState.joyId=e.pointerId;
+  joyArea.setPointerCapture(e.pointerId);
+  updateJoy(e);
+});
+joyArea.addEventListener('pointermove',e=>{
+  if(e.pointerId===touchState.joyId)updateJoy(e);
+});
+const endJoy=e=>{
+  if(e.pointerId!==touchState.joyId)return;
+  touchState.joyId=null;touchState.mx=0;touchState.my=0;
+  joyKnob.style.transform='translate(0px,0px)';
+};
+joyArea.addEventListener('pointerup',endJoy);
+joyArea.addEventListener('pointercancel',endJoy);
+
+function updateJoy(e){
+  const r=joyArea.getBoundingClientRect();
+  const cx=r.left+r.width/2,cy=r.top+r.height/2,maxR=r.width*0.38;
+  let dx=e.clientX-cx,dy=e.clientY-cy,d=Math.hypot(dx,dy);
+  if(d>maxR){dx=dx/d*maxR;dy=dy/d*maxR}
+  touchState.mx=dx/maxR;
+  touchState.my=dy/maxR;
+  joyKnob.style.transform=`translate(${dx}px,${dy}px)`;
+}
+
+lookArea.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  touchState.lookId=e.pointerId;
+  touchState.lx=e.clientX;touchState.ly=e.clientY;
+  lookArea.setPointerCapture(e.pointerId);
+});
+lookArea.addEventListener('pointermove',e=>{
+  if(e.pointerId!==touchState.lookId||phase!=='play')return;
+  const dx=clamp(e.clientX-touchState.lx,-50,50);
+  const dy=clamp(e.clientY-touchState.ly,-50,50);
+  touchState.lx=e.clientX;touchState.ly=e.clientY;
+  yaw-=dx*0.0052;
+  pitch=clamp(pitch-dy*0.0046,-1.18,1.18);
+});
+const endLook=e=>{if(e.pointerId===touchState.lookId)touchState.lookId=null};
+lookArea.addEventListener('pointerup',endLook);
+lookArea.addEventListener('pointercancel',endLook);
+
+$('tbAct').addEventListener('pointerdown',e=>{e.preventDefault();tryInteract()});
+$('tbFlash').addEventListener('pointerdown',e=>{e.preventDefault();toggleFlashlight()});
+$('tbRun').addEventListener('pointerdown',e=>{e.preventDefault();toggleSprint()});
+
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+function startAfterBlackoutHome(){
+  storyStep='afterBlackoutHome';
+  breakers.forEach(br=>{br.grp.visible=false});
+  shutterMesh.visible=false;
+  const dIdx=colliders.indexOf(doorBlocker);if(dIdx>=0)colliders.splice(dIdx,1);
+  const aIdx=colliders.indexOf(alleyBlocker);if(aIdx>=0)colliders.splice(aIdx,1);
+  setDayTheme(false);
+  scene.background.setHex(0x161224);
+  scene.fog.color.setHex(0x1a1528);
+  scene.fog.density=0.014;
+  ambLight.intensity=0.45;
+  dadNpc.visible=true;
+  momNpc.visible=true;
+  snackTableGroup.visible=true;
+  breakfastGroup.visible=false;
+  if(homeLight)homeLight.intensity=2.8;
+  $('vignette').style.boxShadow='none';
+  $('glitchFx').style.opacity=0;
+  saveGameState(true);
+  showAlert('🌅 학교 정전 탈출 성공! 이제 동쪽 골목을 지나 집으로 돌아가 남은 숙제를 하세요.',5.5);
+}
+
+let chipsEaten=0,colaOpened=false,draggingChipEl=null;
+
+function openSnackColaModal(){
+  phase='snack';
+  chipsEaten=0;colaOpened=false;
+  if(document.pointerLockElement)document.exitPointerLock();
+  $('prompt').classList.add('hide');
+  $('snackTitle').textContent='🍪 아빠와 TV 보며 과자 먹기';
+  $('snackHint').textContent='과자를 마우스/손가락으로 집어 입으로 끌어다 놓으세요! (0 / 3)';
+  $('tvBox').className='';
+  $('tvBox').innerHTML='📺 저녁 예능 방송 중<br><small style="color:#bae6fd">아빠: "고생했다, 과자 먹어라~"</small>';
+  $('mouthZone').classList.remove('hide');
+  $('bowlZone').classList.remove('hide');
+  $('colaWrap').classList.add('hide');
+  $('snackBtns').innerHTML='';
+  $('colaSlider').value='0';
+  $('colaTab').style.transform='rotate(0deg)';
+  $('colaHint').textContent='🥤 슬라이더를 끝까지 돌려 콜라 캔을 따세요! (0°)';
+  document.querySelectorAll('.chipItem').forEach(el=>{el.style.visibility='visible'});
+  $('snackModal').classList.remove('hide');
+}
+
+document.querySelectorAll('.chipItem').forEach(ch=>{
+  ch.addEventListener('pointerdown',e=>{
+    if(phase!=='snack'||chipsEaten>=3)return;
+    e.preventDefault();
+    draggingChipEl=ch;
+    ch.style.visibility='hidden';
+    const dc=$('dragChip');
+    dc.style.display='block';
+    dc.style.left=(e.clientX-22)+'px';
+    dc.style.top=(e.clientY-16)+'px';
+  });
+});
+
+addEventListener('pointermove',e=>{
+  if(!draggingChipEl)return;
+  const dc=$('dragChip');
+  dc.style.left=(e.clientX-22)+'px';
+  dc.style.top=(e.clientY-16)+'px';
+});
+
+addEventListener('pointerup',e=>{
+  if(!draggingChipEl)return;
+  const dc=$('dragChip');
+  dc.style.display='none';
+  const mr=$('mouthZone').getBoundingClientRect();
+  const hit=e.clientX>=mr.left-20&&e.clientX<=mr.right+20&&e.clientY>=mr.top-20&&e.clientY<=mr.bottom+20;
+  if(hit){
+    chipsEaten++;
+    playTone(420,180,0.08,'sawtooth',0.16);
+    setTimeout(()=>playTone(520,240,0.08,'sawtooth',0.14),90);
+    if(chipsEaten<3){
+      $('snackHint').textContent=`바삭바삭! 맛있다! 과자를 더 집어 입으로 넣으세요 (${chipsEaten} / 3)`;
+    }else{
+      $('snackTitle').textContent='🥤 콜라 캔 돌려서 따기';
+      $('snackHint').textContent='목이 마르다! 콜라 캔의 고리를 끝까지 돌려서 따세요!';
+      $('mouthZone').classList.add('hide');
+      $('bowlZone').classList.add('hide');
+      $('colaWrap').classList.remove('hide');
+    }
+  }else{
+    draggingChipEl.style.visibility='visible';
+  }
+  draggingChipEl=null;
+});
+
+$('colaSlider').oninput=e=>{
+  if(colaOpened)return;
+  const deg=+e.target.value;
+  $('colaTab').style.transform=`rotate(${deg}deg)`;
+  $('colaHint').textContent=`🥤 콜라 캔 돌리는 중… (${deg}° / 180°)`;
+  if(deg>=176){
+    colaOpened=true;
+    playTone(1600,3200,0.18,'sawtooth',0.18);
+    setTimeout(()=>playEmergencySiren(),220);
+    $('tvBox').classList.add('alert');
+    $('tvBox').innerHTML='🚨 [긴급 속보] 1급 비상사태 선포!<br><small>전 세계 정체불명 괴물 등장! 운동장 대피!</small>';
+    $('snackTitle').textContent='🚨 전국 1급 비상사태 선포!';
+    $('snackHint').textContent='콜라를 딴 순간 TV에 비상 경보가 울렸다!! "아빠, 엄마! 어서 학교 운동장으로 뛰어가야 해요!"';
+    $('colaWrap').classList.add('hide');
+    $('snackBtns').innerHTML='<button class="btn red" id="btnRunEvac">🏃 부모님·마을 주민들과 운동장으로 뛰어가기</button>';
+    $('btnRunEvac').onclick=()=>{
+      $('snackModal').classList.add('hide');
+      startEvacuationCutscene();
+    };
+  }
+};
+
+function playEmergencySiren(){
+  if(!actx)return;
+  for(let k=0;k<3;k++){
+    setTimeout(()=>{
+      playTone(880,660,0.38,'sawtooth',0.2);
+      playTone(960,720,0.38,'square',0.14);
+    },k*450);
+  }
+}
+
+function startEvacuationCutscene(){
+  phase='evacCut';
+  cutT=0;cutStage=0;
+  storyStep='evacCut';
+  $('hud').classList.add('hide');
+  $('crosshair').classList.add('hide');
+  $('touchUI').classList.add('hide');
+  $('cutsceneUI').classList.remove('hide');
+  $('cutFade').style.opacity='0';
+  torchGroup.visible=false;
+  flashSpot.intensity=0;flashFill.intensity=0;
+
+  setDayTheme(false);
+  scene.background.setHex(0x1f0d14);
+  scene.fog.color.setHex(0x241018);
+  scene.fog.density=0.012;
+  ambLight.intensity=0.55;
+  rainLines.visible=false;
+
+  if(evacGroup)scene.remove(evacGroup);
+  evacGroup=new THREE.Group();
+  evacSoldiers=[];
+  const civCols=[0xc2410c,0x334155,0x047857,0x6d28d9,0xb45309,0x1d4ed8];
+  for(let i=0;i<6;i++){
+    const m=buildHuman({suit:civCols[i],pants:0x1f2937});
+    m.position.set(-8+i*3.2,0,-10+((i%2)*2.5));
+    m.lookAt(0,1.4,-20);
+    evacGroup.add(m);
+  }
+  for(let i=0;i<2;i++){
+    const sol=buildHuman({suit:0x365314,pants:0x1a2e05,cap:true});
+    sol.position.set(-2.5+i*5,0,-16.5);
+    sol.lookAt(0,1.4,-8);
+    evacGroup.add(sol);
+    evacSoldiers.push(sol);
+  }
+  minwooNpc.visible=true;
+  minwooNpc.position.set(2.4,0,-6.5);
+  minwooNpc.lookAt(0,1.4,-19);
+  scene.add(evacGroup);
+
+  rescueHeli.visible=true;
+  rescueHeli.position.set(0,36,-20);
+  rescueHeli.rotation.y=0.3;
+
+  $('cutTime').textContent='🚨 비상사태 발령 · 학교 운동장 긴급 대피소';
+  $('cutSub').textContent='엄마, 아빠, 마을 주민들과 함께 학교 운동장으로 달려왔다! 밤하늘에서 군 구조 헬기가 내려오고 있다!';
+  playEmergencySiren();
+}
+
+function updateEvacCutscene(dt,nowSec){
+  cutT+=dt;
+  heliRotor.rotation.y+=dt*26;
+  heliTailRotor.rotation.x+=dt*34;
+
+  if(cutT<5.2){
+    const p=clamp(cutT/4.8,0,1);
+    rescueHeli.position.y=36*(1-p*p);
+    camera.position.set(12-p*8,4.2-p*1.6,-3);
+    camera.lookAt(0,rescueHeli.position.y+2.5,-20);
+    if(Math.floor(cutT*8)%2===0)playTone(72,56,0.09,'sawtooth',0.08);
+  }else if(cutT<10.5){
+    if(cutStage<1){
+      cutStage=1;
+      $('cutSub').textContent='군인들이 내려와 엄마, 아빠와 마을 주민들을 급히 헬기에 태웠다! 나도 타려던 순간—';
+    }
+    if(evacGroup){
+      evacGroup.children.forEach((ch,idx)=>{
+        if(idx<6)ch.position.z+=( -19.5 - ch.position.z )*dt*0.9;
+      });
+    }
+    camera.position.set(0.2,1.9,-6.2);
+    camera.lookAt(0,2.2,-19);
+    if(cutT>8.0&&cutStage<2){
+      cutStage=2;
+      $('cutSub').textContent='군인: "정원 초과입니다!! 더는 못 탑니다! 다음 구조 헬기가 7일 뒤에 오니 시내에서 버티세요!!"';
+      playTone(180,95,0.45,'sawtooth',0.2);
+    }
+  }else if(cutT<15.8){
+    if(cutStage<3){
+      cutStage=3;
+      if(evacGroup){scene.remove(evacGroup);evacGroup=null}
+      $('cutSub').textContent='헬기가 굉음을 내며 부모님을 태운 채 떠나버렸다… 운동장에는 나와 친구 민우만 남겨졌다.';
+    }
+    const p=(cutT-10.5)/5.3;
+    rescueHeli.position.y=p*45;
+    rescueHeli.position.z=-20-p*32;
+    camera.position.set(0.4,1.8,-6.0);
+    camera.lookAt(rescueHeli.position.x,rescueHeli.position.y+2,rescueHeli.position.z);
+    if(cutT>13.4&&cutStage<4){
+      cutStage=4;
+      $('cutSub').textContent='민우: "정신 차려! 여기 있으면 죽어! 시내 식료품점이랑 지하창고에서 식량·물·무기 구해서 7일 버티자!"';
+    }
+    if(cutT>15.2)$('cutFade').style.opacity='1';
+  }else{
+    startSurvivalMode(false);
+  }
+}
+
+function startSurvivalMode(fromLoad){
+  if(evacGroup){scene.remove(evacGroup);evacGroup=null}
+  $('cutsceneUI').classList.add('hide');
+  $('cutFade').style.opacity='0';
+  $('endModal').classList.add('hide');
+  $('titleModal').classList.add('hide');
+  storyStep='survival7';
+  clearMonster();
+  clearSurvMonsters();
+
+  const dIdx=colliders.indexOf(doorBlocker);if(dIdx>=0)colliders.splice(dIdx,1);
+  const aIdx=colliders.indexOf(alleyBlocker);if(aIdx>=0)colliders.splice(aIdx,1);
+  const dtIdx=colliders.indexOf(downtownBlocker);if(dtIdx>=0)colliders.splice(dtIdx,1);
+
+  shutterMesh.visible=false;
+  classmatesGroup.visible=false;
+  dadNpc.visible=false;momNpc.visible=false;
+  snackTableGroup.visible=false;breakfastGroup.visible=false;
+  breakers.forEach(br=>{br.grp.visible=false});
+  guards.forEach(g=>{g.mesh.visible=false});
+  if(principalNpc)principalNpc.visible=false;
+  refugeeNpcs.forEach(rf=>{rf.mesh.visible=true});
+  rescueHeli.visible=false;
+  minwooNpc.visible=true;
+
+  if(!fromLoad){
+    Object.assign(surv,{
+      day:1,hour:9.0,hp:100,hunger:100,thirst:100,
+      food:1,water:1,medkit:1,ammo:0,hasKnife:false,hasGun:false,weapon:'fist',
+      heliArrived:false,spawnT:9,msgT:0,hurtCd:0
+    });
+    lootItems.forEach(it=>{it.taken=false;it.mesh.visible=true;it.beam.visible=true});
+    refugeeNpcs.forEach(rf=>{rf.given=false});
+    player.x=68;player.z=19;player.footY=0;player.y=1.72;player.vx=0;player.vz=0;
+    yaw=Math.PI;pitch=0;
+    minwooNpc.position.set(66,0,18);
+  }else{
+    lootItems.forEach(it=>{it.mesh.visible=!it.taken;it.beam.visible=!it.taken});
+  }
+
+  $('hud').classList.remove('hide');
+  $('survHud').classList.remove('hide');
+  $('tbAtk').classList.toggle('hide',!isMobile);
+  $('crosshair').classList.toggle('hide',isMobile);
+  $('touchUI').classList.toggle('hide',!isMobile);
+  document.body.classList.toggle('mob',isMobile);
+  torchGroup.visible=true;
+  flashlightOn=true;
+  updateWeaponVisual();
+  updateSurvHUD();
+  phase='play';
+  if(!fromLoad)saveGameState(true);
+  if(!isMobile)renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();
+  showAlert('🏙️ 7일 시내 생존 시작! 식료품점·피난민·지하창고·파출소를 탐색하며 7일을 버티세요!',6.0);
+}
+
+function clearSurvMonsters(){
+  for(const m of survMonsters)scene.remove(m.mesh);
+  survMonsters.length=0;
+}
+
+function collectLoot(it){
+  it.taken=true;it.mesh.visible=false;it.beam.visible=false;
+  playTone(620,1080,0.18,'triangle',0.15);
+  if(it.type==='food'){surv.food+=it.amt;showSub(`🍖 [${it.name}] 획득! (식량 +${it.amt})`,3.2)}
+  else if(it.type==='water'){surv.water+=it.amt;showSub(`💧 [${it.name}] 획득! (물 +${it.amt})`,3.2)}
+  else if(it.type==='medkit'){surv.medkit+=it.amt;showSub(`🩹 [${it.name}] 획득! (구급약 +${it.amt})`,3.2)}
+  else if(it.type==='knife'){surv.hasKnife=true;surv.weapon='knife';showSub(`🔪 [${it.name}] 획득! 좌클릭(또는 공격)으로 괴물을 벨 수 있습니다!`,4.5)}
+  else if(it.type==='gun'){surv.hasGun=true;surv.ammo+=it.amt;surv.weapon='gun';showSub(`🔫 [${it.name}] 획득! (탄약 +${it.amt}발) 좌클릭으로 사격!`,4.5)}
+  else if(it.type==='ammo'){surv.ammo+=it.amt;showSub(`📦 [${it.name}] 획득! (탄약 +${it.amt}발)`,3.2)}
+  updateWeaponVisual();
+  updateSurvHUD();
+}
+
+function talkRefugee(rf){
+  let giftTxt='';
+  if(!rf.given){
+    rf.given=true;
+    if(rf.gift==='food'){surv.food+=2;giftTxt='<br><br><b style="color:#fde047">🎁 비상 식량 +2개를 건네받았습니다!</b>'}
+    else if(rf.gift==='water'){surv.water+=2;giftTxt='<br><br><b style="color:#7dd3fc">🎁 생수 +2병을 건네받았습니다!</b>'}
+    else if(rf.gift==='ammo'){surv.ammo+=8;giftTxt='<br><br><b style="color:#fb923c">🎁 권총 탄약 +8발을 건네받았습니다!</b>'}
+    updateSurvHUD();
+  }
+  openNpcModal('⛺ '+rf.name,`<div class="ruleBox warm">"${rf.line}"${giftTxt}</div>`,[{text:'고맙습니다!',cls:'gold',onClick:closeNpcModal}]);
+}
+
+function selectWeapon(w){
+  if(w==='knife'&&!surv.hasKnife){showSub('아직 칼이 없습니다! 지하창고에서 찾아보세요.',2.5);return}
+  if(w==='gun'&&!surv.hasGun){showSub('아직 총이 없습니다! 지하창고나 파출소에서 찾아보세요.',2.5);return}
+  surv.weapon=w;
+  updateWeaponVisual();
+  updateSurvHUD();
+}
+
+function updateWeaponVisual(){
+  const onSurv=storyStep==='survival7';
+  knifeMesh.visible=onSurv&&surv.weapon==='knife';
+  gunMesh.visible=onSurv&&surv.weapon==='gun';
+}
+
+function useSurvItem(kind){
+  if(storyStep!=='survival7'||phase!=='play')return;
+  if(kind==='food'){
+    if(surv.food<=0){showSub('보유한 식량이 없습니다! 식료품점이나 창고를 탐색하세요.',2.5);return}
+    surv.food--;surv.hunger=Math.min(100,surv.hunger+45);surv.hp=Math.min(100,surv.hp+8);
+    playTone(380,580,0.15,'triangle',0.13);showSub('🍖 식량을 먹었다. 허기가 가셨다! (+45%)',2.5);
+  }else if(kind==='water'){
+    if(surv.water<=0){showSub('보유한 물이 없습니다! 식료품점이나 파출소를 탐색하세요.',2.5);return}
+    surv.water--;surv.thirst=Math.min(100,surv.thirst+50);
+    playTone(520,760,0.14,'sine',0.13);showSub('💧 물을 마셨다. 갈증이 해소되었다! (+50%)',2.5);
+  }else if(kind==='medkit'){
+    if(surv.medkit<=0){showSub('구급약이 없습니다!',2.5);return}
+    surv.medkit--;surv.hp=Math.min(100,surv.hp+55);
+    playTone(640,980,0.2,'triangle',0.14);showSub('🩹 구급약으로 상처를 치료했다! (체력 +55%)',2.5);
+  }
+  updateSurvHUD();
+}
+
+function performPlayerAttack(){
+  if(storyStep!=='survival7'||phase!=='play'||atkAnimT>0.12)return;
+  if(surv.weapon==='gun'){
+    if(surv.ammo<=0){showSub('탄약이 없습니다! [2] 칼이나 [1] 맨손으로 전환하세요.',2.4);playTone(220,180,0.05,'square',0.1);return}
+    surv.ammo--;atkAnimT=0.26;muzzleT=0.07;muzzleLight.intensity=5;
+    playTone(240,55,0.16,'sawtooth',0.28);
+    const lx=-Math.sin(yaw),lz=-Math.cos(yaw);
+    let hitTarget=null,bestD=48;
+    for(const m of survMonsters){
+      const dx=m.x-player.x,dz=m.z-player.z,d=Math.hypot(dx,dz);
+      if(d>bestD)continue;
+      const dot=(dx/d)*lx+(dz/d)*lz;
+      if(dot>0.93){bestD=d;hitTarget=m}
+    }
+    if(hitTarget)damageSurvMonster(hitTarget,52,lx,lz);
+    updateSurvHUD();
+  }else{
+    const isKnife=surv.weapon==='knife';
+    atkAnimT=isKnife?0.24:0.3;
+    playTone(isKnife?680:220,isKnife?240:120,0.11,'triangle',0.16);
+    const lx=-Math.sin(yaw),lz=-Math.cos(yaw);
+    const range=isKnife?3.6:2.6;
+    for(const m of survMonsters){
+      const dx=m.x-player.x,dz=m.z-player.z,d=Math.hypot(dx,dz);
+      if(d<range&&((dx/d)*lx+(dz/d)*lz)>0.45){
+        damageSurvMonster(m,isKnife?36:16,lx,lz);
+        break;
+      }
+    }
+  }
+}
+
+function damageSurvMonster(m,dmg,kx,kz){
+  m.hp-=dmg;
+  m.x+=kx*1.4;m.z+=kz*1.4;
+  playTone(150,70,0.12,'square',0.18);
+  if(m.hp<=0){
+    scene.remove(m.mesh);
+    const idx=survMonsters.indexOf(m);
+    if(idx>=0)survMonsters.splice(idx,1);
+    if(Math.random()<0.45){surv.ammo+=3;showSub('💥 괴물 처치! 탄약 +3발 회수!',2.5)}
+    else showSub('💥 정체불명의 괴물을 처치했다!',2.2);
+    updateSurvHUD();
+  }
+}
+
+function spawnSurvMonster(){
+  const isNight=surv.hour<6||surv.hour>=19;
+  const maxM=isNight?4:2;
+  if(survMonsters.length>=maxM)return;
+  const types=['shadow','runner','rain'];
+  const type=types[Math.floor(Math.random()*types.length)];
+  const ang=Math.random()*Math.PI*2;
+  const dist=24+Math.random()*16;
+  const mx=clamp(player.x+Math.sin(ang)*dist,38,128);
+  const mz=clamp(player.z+Math.cos(ang)*dist,20,114);
+  if(Math.hypot(mx-106,mz-45)<14)return;
+  const mesh=buildMonsterMesh(type);
+  mesh.position.set(mx,0,mz);
+  scene.add(mesh);
+  survMonsters.push({type,mesh,x:mx,z:mz,hp:isNight?95:65,atkCd:0});
+}
+
+function updateSurvivalMode(dt,nowSec){
+  if(storyStep!=='survival7')return;
+
+  const prevDay=surv.day;
+  surv.hour+=dt*(24/72);
+  if(surv.hour>=24){
+    surv.hour-=24;
+    surv.day++;
+    saveGameState(true);
+    lootItems.forEach(it=>{
+      if(it.taken&&(it.type==='food'||it.type==='water'||it.type==='ammo')&&Math.random()<0.65){
+        it.taken=false;it.mesh.visible=true;it.beam.visible=true;
+      }
+    });
+    showAlert(`🌅 생존 ${surv.day}일차 아침! 시내 곳곳에 새 보급품이 생겼습니다.`,4.5);
+  }
+
+  if(!surv.heliArrived&&surv.day>=7&&surv.hour>=7){
+    surv.heliArrived=true;
+    rescueHeli.visible=true;
+    rescueHeli.position.set(0,0,-18);
+    showAlert('🚁 7일 생존 완료!! 학교 운동장에 구조 헬기가 착륙했습니다! 민우와 함께 탑승하세요!',7.0);
+    playEmergencySiren();
+  }
+  if(surv.heliArrived){
+    heliRotor.rotation.y+=dt*24;
+    heliTailRotor.rotation.x+=dt*32;
+  }
+
+  const h=surv.hour;
+  const dayMix=h>=6&&h<=18?Math.sin(((h-6)/12)*Math.PI):0;
+  const bgC=new THREE.Color(0x050712).lerp(new THREE.Color(0x6da8d8),dayMix);
+  scene.background.copy(bgC);
+  scene.fog.color.copy(bgC);
+  scene.fog.density=0.02-dayMix*0.014;
+  ambLight.intensity=0.22+dayMix*0.85;
+  moonLight.intensity=0.2+dayMix*0.95;
+
+  surv.hunger=Math.max(0,surv.hunger-dt*0.62);
+  surv.thirst=Math.max(0,surv.thirst-dt*0.85);
+  if(surv.hunger<=0||surv.thirst<=0){
+    surv.hp=Math.max(0,surv.hp-dt*2.8);
+  }
+  if(surv.hurtCd>0)surv.hurtCd-=dt;
+
+  if(atkAnimT>0){
+    atkAnimT=Math.max(0,atkAnimT-dt);
+    knifeMesh.rotation.x=-Math.sin(atkAnimT*13)*0.9;
+    gunMesh.position.z=-0.46+atkAnimT*0.25;
+  }else{
+    knifeMesh.rotation.x=0;
+    gunMesh.position.z=-0.46;
+  }
+  if(muzzleT>0){muzzleT-=dt;if(muzzleT<=0)muzzleLight.intensity=0}
+
+  if(minwooNpc&&minwooNpc.visible){
+    const mx=minwooNpc.position.x,mz=minwooNpc.position.z;
+    const tx=player.x+Math.cos(yaw)*1.9+Math.sin(yaw)*1.5;
+    const tz=player.z-Math.sin(yaw)*1.9+Math.cos(yaw)*1.5;
+    const dx=tx-mx,dz=tz-mz,d=Math.hypot(dx,dz);
+    if(d>2.4){
+      const sp=d>10?7.2:Math.min(6.4,d*2.1);
+      minwooNpc.position.x+=(dx/d)*sp*dt;
+      minwooNpc.position.z+=(dz/d)*sp*dt;
+      minwooNpc.position.y=getWalkableY(minwooNpc.position.x,minwooNpc.position.z,minwooNpc.position.y);
+      minwooNpc.lookAt(tx,minwooNpc.position.y+1.4,tz);
+      const sw=Math.sin(nowSec*9)*0.5;
+      minwooNpc.userData.legL.rotation.x=sw;
+      minwooNpc.userData.legR.rotation.x=-sw;
+    }
+    if(survMonsters.length>0&&Math.random()<dt*0.7){
+      const nearM=survMonsters[0];
+      if(Math.hypot(nearM.x-minwooNpc.position.x,nearM.z-minwooNpc.position.z)<9){
+        damageSurvMonster(nearM,12,0,0);
+        playTone(300,120,0.08,'triangle',0.1);
+      }
+    }
+  }
+
+  surv.spawnT-=dt;
+  if(surv.spawnT<=0){
+    surv.spawnT=(dayMix<0.2)?8:15;
+    spawnSurvMonster();
+  }
+
+  for(let i=survMonsters.length-1;i>=0;i--){
+    const m=survMonsters[i];
+    const dx=player.x-m.x,dz=player.z-m.z,dist=Math.hypot(dx,dz)||0.001;
+    const inSafeCamp=Math.hypot(player.x-106,player.z-45)<11;
+    const spd=inSafeCamp?-2.5:(dayMix<0.2?5.2:3.6);
+    m.x+=(dx/dist)*spd*dt;
+    m.z+=(dz/dist)*spd*dt;
+    m.mesh.position.set(m.x,getWalkableY(m.x,m.z,0),m.z);
+    m.mesh.lookAt(player.x,m.mesh.position.y+1.4,player.z);
+    if(m.atkCd>0)m.atkCd-=dt;
+    if(dist<1.9&&m.atkCd<=0&&surv.hurtCd<=0){
+      m.atkCd=1.35;surv.hurtCd=0.6;
+      surv.hp=Math.max(0,surv.hp-18);
+      playTone(120,45,0.2,'sawtooth',0.25);
+      $('vignette').style.boxShadow='inset 0 0 130px rgba(200,10,15,0.85)';
+      setTimeout(()=>{$('vignette').style.boxShadow='none'},280);
+    }
+    if(dist>75){scene.remove(m.mesh);survMonsters.splice(i,1)}
+  }
+
+  if(surv.hp<=0){
+    clearSurvMonsters();
+    triggerDeath('runner');
+    return;
+  }
+
+  updateSurvHUD();
+}
+
+function updateSurvHUD(){
+  const hh=Math.floor(surv.hour),mm=Math.floor((surv.hour-hh)*60);
+  const dn=(hh>=6&&hh<19)?'☀️ 낮':'🌙 밤';
+  const left=Math.max(0,7-surv.day);
+  $('dayBadge').textContent=surv.heliArrived
+    ?`🚁 구조 헬기 운동장 도착! (생존 ${surv.day}일차)`
+    :`📅 생존 ${surv.day}일차 · ${dn} ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')} · 🚁 구조까지 ${left}일`;
+  $('hpTxt').textContent=Math.round(surv.hp);
+  $('hpFill').style.width=surv.hp+'%';
+  $('foodTxt').textContent=Math.round(surv.hunger);
+  $('foodFill').style.width=surv.hunger+'%';
+  $('waterTxt').textContent=Math.round(surv.thirst);
+  $('waterFill').style.width=surv.thirst+'%';
+  $('slotFist').classList.toggle('on',surv.weapon==='fist');
+  $('slotKnife').classList.toggle('on',surv.weapon==='knife');
+  $('slotGun').classList.toggle('on',surv.weapon==='gun');
+  $('slotKnife').textContent=surv.hasKnife?'[2] 🔪 칼':'[2] 🔪 칼 (없음)';
+  $('slotGun').textContent=surv.hasGun?`[3] 🔫 총 (${surv.ammo}발)`:'[3] 🔫 총 (없음)';
+  $('slotFood').textContent=`[4] 🍖 식량 (${surv.food})`;
+  $('slotWater').textContent=`[5] 💧 물 (${surv.water})`;
+  $('slotMed').textContent=`[6] 🩹 구급약 (${surv.medkit})`;
+}
+
+function saveGameState(silent){
+  try{
+    const stepLabels={
+      mountain:'1부 · 뒷산 탐사',goHome:'2부 · 밤 골목 귀가',morningHome:'2부 · 아침 식사',
+      goSchoolMorning:'2부 · 등교 중',blackoutEscape:'2부 · 학교 정전 탈출',
+      afterBlackoutHome:'3부 · 남은 숙제',watchTvWithDad:'3부 · 아빠와 TV',
+      survival7:`4부 · 시내 생존 ${surv.day}일차`
+    };
+    const data={
+      v:3,savedAt:new Date().toLocaleString('ko-KR'),label:stepLabels[storyStep]||storyStep,
+      storyStep,missionAccepted,signRead,signAutoShown,cluesFound,eggsFound,playTime,
+      alleyStage,breakersDone,breakfastEaten,flashlightOn,battery,
+      player:{x:player.x,z:player.z,footY:player.footY,yaw,pitch},
+      cluesTaken:clues.map(c=>c.taken),
+      eggsTaken:easterEggs.map(e=>e.found),
+      breakersDoneArr:breakers.map(b=>b.done),
+      lootTaken:lootItems.map(l=>l.taken),
+      refGiven:refugeeNpcs.map(r=>r.given),
+      surv:{...surv}
+    };
+    localStorage.setItem(SAVE_KEY,JSON.stringify(data));
+    refreshSaveUI();
+    if(!silent){
+      $('saveStatus').textContent='✅ 저장 완료! ('+data.label+')';
+      playTone(580,940,0.16,'triangle',0.12);
+    }
+  }catch(e){
+    if(!silent)$('saveStatus').textContent='❌ 저장 실패 (브라우저 저장소 제한)';
+  }
+}
+
+function loadGameState(){
+  try{
+    const raw=localStorage.getItem(SAVE_KEY);
+    if(!raw){$('saveStatus').textContent='저장된 데이터가 없습니다.';return false}
+    const d=JSON.parse(raw);
+    resetGame(false);
+    storyStep=d.storyStep||'mountain';
+    missionAccepted=!!d.missionAccepted;
+    signRead=!!d.signRead;signAutoShown=!!d.signAutoShown;
+    cluesFound=d.cluesFound||0;eggsFound=d.eggsFound||0;playTime=d.playTime||0;
+    alleyStage=d.alleyStage||0;breakersDone=d.breakersDone||0;breakfastEaten=!!d.breakfastEaten;
+    flashlightOn=d.flashlightOn!==false;battery=d.battery??100;
+
+    clues.forEach((c,i)=>{c.taken=!!(d.cluesTaken&&d.cluesTaken[i]);c.mesh.visible=!c.taken;c.beam.visible=!c.taken});
+    easterEggs.forEach((e,i)=>{e.found=!!(d.eggsTaken&&d.eggsTaken[i]);e.mesh.visible=!e.found;e.halo.visible=!e.found});
+    breakers.forEach((b,i)=>{
+      b.done=!!(d.breakersDoneArr&&d.breakersDoneArr[i]);
+      b.grp.visible=(storyStep==='blackoutEscape');
+      b.led.material.color.setHex(b.done?0x22c55e:0xff2222);
+      b.lever.rotation.x=b.done?0.5:-0.5;
+      b.beam.visible=!b.done;
+    });
+    lootItems.forEach((l,i)=>{l.taken=!!(d.lootTaken&&d.lootTaken[i])});
+    refugeeNpcs.forEach((r,i)=>{r.given=!!(d.refGiven&&d.refGiven[i])});
+    if(d.surv)Object.assign(surv,d.surv);
+
+    if(missionAccepted||storyStep!=='mountain'){
+      const i1=colliders.indexOf(doorBlocker);if(i1>=0)colliders.splice(i1,1);
+    }
+    if(storyStep!=='mountain'){
+      const i2=colliders.indexOf(alleyBlocker);if(i2>=0)colliders.splice(i2,1);
+    }
+
+    if(storyStep==='morningHome'||storyStep==='goSchoolMorning'){
+      setDayTheme(true);momNpc.visible=true;breakfastGroup.visible=!breakfastEaten;classmatesGroup.visible=true;
+    }else if(storyStep==='blackoutEscape'){
+      startBlackoutEscape();
+      breakers.forEach((b,i)=>{
+        b.done=!!(d.breakersDoneArr&&d.breakersDoneArr[i]);
+        b.led.material.color.setHex(b.done?0x22c55e:0xff2222);
+        b.lever.rotation.x=b.done?0.5:-0.5;
+        b.beam.visible=!b.done;
+      });
+      breakersDone=d.breakersDone||0;
+      if(breakersDone>=3){shutterMesh.visible=false;const idx=colliders.indexOf(doorBlocker);if(idx>=0)colliders.splice(idx,1)}
+    }else if(storyStep==='afterBlackoutHome'||storyStep==='watchTvWithDad'){
+      startAfterBlackoutHome();
+      storyStep=d.storyStep;
+    }else if(storyStep==='survival7'){
+      startSurvivalMode(true);
+    }
+
+    if(d.player){
+      player.x=d.player.x;player.z=d.player.z;player.footY=d.player.footY||0;player.y=player.footY+1.72;
+      yaw=d.player.yaw||0;pitch=d.player.pitch||0;
+    }
+    $('survHud').classList.toggle('hide',storyStep!=='survival7');
+    $('tbAtk').classList.toggle('hide',!(isMobile&&storyStep==='survival7'));
+    updateWeaponVisual();
+    showSub('📂 저장된 게임을 불러왔습니다! ('+(d.label||'')+')',3.5);
+    return true;
+  }catch(e){
+    $('saveStatus').textContent='❌ 불러오기 오류';
+    return false;
+  }
+}
+
+function refreshSaveUI(){
+  try{
+    const raw=localStorage.getItem(SAVE_KEY);
+    if(raw){
+      const d=JSON.parse(raw);
+      $('btnLoadTitle').classList.remove('hide');
+      $('saveInfoTitle').textContent=`💾 저장 기록: ${d.label} (${d.savedAt})`;
+    }else{
+      $('btnLoadTitle').classList.add('hide');
+      $('saveInfoTitle').textContent='';
+    }
+  }catch(e){}
+}
+
+$('btnLoadTitle').onclick=()=>loadGameState();
+$('btnSavePause').onclick=()=>saveGameState(false);
+$('btnLoadPause').onclick=()=>{if(loadGameState())$('pauseModal').classList.add('hide')};
+$('slotFist').onclick=()=>selectWeapon('fist');
+$('slotKnife').onclick=()=>selectWeapon('knife');
+$('slotGun').onclick=()=>selectWeapon('gun');
+$('slotFood').onclick=()=>useSurvItem('food');
+$('slotWater').onclick=()=>useSurvItem('water');
+$('slotMed').onclick=()=>useSurvItem('medkit');
+$('tbAtk').addEventListener('pointerdown',e=>{e.preventDefault();performPlayerAttack()});
+
+addEventListener('mousedown',e=>{
+  if(e.button===0&&phase==='play'&&storyStep==='survival7'&&document.pointerLockElement===renderer.domElement){
+    performPlayerAttack();
+  }
+});
+
+addEventListener('keydown',e=>{
+  if(phase==='evacCut'&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape')){
+    e.preventDefault();startSurvivalMode(false);return;
+  }
+  if(phase==='play'&&storyStep==='survival7'){
+    if(e.code==='Digit1')selectWeapon('fist');
+    else if(e.code==='Digit2')selectWeapon('knife');
+    else if(e.code==='Digit3')selectWeapon('gun');
+    else if(e.code==='Digit4')useSurvItem('food');
+    else if(e.code==='Digit5')useSurvItem('water');
+    else if(e.code==='Digit6')useSurvItem('medkit');
+  }
+});
+
+buildSchoolInterior();
+buildOutdoorWorld();
+enableSceneShadows();
+setModeUI(isMobile);
+refreshSaveUI();
+
+let prevT=performance.now();
+function animate(now){
+  requestAnimationFrame(animate);
+  const dt=Math.min(0.05,(now-prevT)/1000);
+  prevT=now;
+  const nowSec=now*0.001;
+
+  if(phase==='cutscene'){
+    updateCutscene(dt,nowSec);
+  }else if(phase==='sleepCut'){
+    updateSleepCutscene(dt,nowSec);
+  }else if(phase==='blackoutCut'){
+    updateBlackoutCutscene(dt);
+  }else if(phase==='evacCut'){
+    updateEvacCutscene(dt,nowSec);
+  }else if(phase==='play'){
+    playTime+=dt;
+    const moved=updatePlayer(dt);
+    updateGuards(dt,nowSec);
+    if(storyStep==='mountain')updateMonster(dt,moved,nowSec);
+    updateAlleyAnomalies(dt);
+    updateSchoolGhost(dt,nowSec);
+    updateSurvivalMode(dt,nowSec);
+    updateRainAndEnv(dt,nowSec);
+    updateHUD();
+    const sx=Math.round(player.x),sz=Math.round(player.z);
+    moonLight.position.set(sx+36,player.footY+68,sz-42);
+    moonLight.target.position.set(sx,player.footY,sz);
+    if(subTimer>0){subTimer-=dt;if(subTimer<=0)$('subText').classList.add('hide')}
+    if(alertTimer>0){alertTimer-=dt;if(alertTimer<=0)$('alertBanner').classList.add('hide')}
+  }else if(phase==='title'){
+    camera.position.set(Math.sin(nowSec*0.18)*16,8+Math.sin(nowSec*0.3)*0.6,-10+Math.cos(nowSec*0.18)*6);
+    camera.lookAt(-4,8.5,16);
+    updateGuards(dt,nowSec);
+    updateRainAndEnv(dt,nowSec);
+  }
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
