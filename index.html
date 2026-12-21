@@ -115,6 +115,7 @@ body.mob #bottomLeft{bottom:auto;top:94px;left:14px;width:174px}
     <div id="objText">3층 교장실로 올라가 교장 선생님의 지시를 받으세요.</div>
   </div>
   <div id="topRight">
+    <button class="hudBtn" id="btnNote">📓 공책 (N)</button>
     <button class="hudBtn" id="btnRules">📜 괴물 수칙 (H)</button>
     <button class="hudBtn" id="btnPause">⏸ 메뉴</button>
   </div>
@@ -137,6 +138,7 @@ body.mob #bottomLeft{bottom:auto;top:94px;left:14px;width:174px}
   <div id="lookArea"></div>
   <div id="touchBtns">
     <button class="tBtn hide" id="tbAtk" style="border-color:#f87171;background:rgba(185,28,28,.78)">⚔️<br>공격</button>
+    <button class="tBtn" id="tbJump" style="border-color:#7dd3fc">⬆️<br>점프</button>
     <button class="tBtn" id="tbAct">🖐️<br>확인</button>
     <button class="tBtn active" id="tbFlash">🔦<br>ON</button>
     <button class="tBtn" id="tbRun">🏃<br>달리기</button>
@@ -192,6 +194,18 @@ body.mob #bottomLeft{bottom:auto;top:94px;left:14px;width:174px}
     <div id="hwQuestion" class="ruleBox warm"></div>
     <div id="hwChoices"></div>
     <div id="hwMsg"></div>
+  </div>
+</div>
+
+<div id="noteModal" class="modal hide">
+  <div class="card" style="max-width:520px;text-align:left">
+    <h2 style="text-align:center">📓 내 수업 공책 &amp; 미스터리 메모장</h2>
+    <p class="sub" style="margin-bottom:8px;text-align:center">수업 내용이나 마을·아파트·학교에서 발견한 단서를 자유롭게 필기하세요. (자동 저장)</p>
+    <textarea id="noteInput" rows="9" style="width:100%;background:#fefce8;color:#1c1917;border:2px solid #ca8a04;border-radius:10px;padding:12px;font:600 14px/1.6 'Malgun Gothic',sans-serif;resize:vertical;user-select:text;-webkit-user-select:text" placeholder="여기에 수업 필기나 단서를 적어보세요..."></textarea>
+    <div class="row">
+      <button class="btn gold" id="btnNoteStamp">✏️ 오늘 수업 내용 받아적기</button>
+      <button class="btn red" id="btnNoteClose">저장하고 닫기</button>
+    </div>
   </div>
 </div>
 
@@ -255,10 +269,22 @@ body.mob #bottomLeft{bottom:auto;top:94px;left:14px;width:174px}
     <div id="saveStatus"></div>
     <div class="row">
       <button class="btn red" id="btnResume">계속 진행하기</button>
-      <button class="btn gold" id="btnSavePause">💾 게임 저장</button>
-      <button class="btn" id="btnLoadPause">📂 불러오기</button>
+      <button class="btn gold" id="btnSavePause">💾 슬롯 저장 (1~5)</button>
+      <button class="btn" id="btnLoadPause">📂 슬롯 불러오기</button>
       <button class="btn" id="btnShowRules">📜 괴물 수칙</button>
       <button class="btn" id="btnRestartAll">처음부터 다시</button>
+    </div>
+  </div>
+</div>
+
+<div id="saveSlotModal" class="modal hide">
+  <div class="card" style="max-width:560px;text-align:left">
+    <h2 id="slotModalTitle" style="text-align:center">💾 저장 슬롯 관리 (최대 5개)</h2>
+    <p class="sub" id="slotModalSub" style="text-align:center;margin-bottom:10px">원하는 슬롯을 선택해 저장·덮어쓰기·불러오기를 할 수 있습니다.</p>
+    <div id="slotConfirmBar" class="ruleBox hide" style="margin-bottom:10px;text-align:center"></div>
+    <div id="slotList" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="row">
+      <button class="btn" id="btnSlotClose">닫기</button>
     </div>
   </div>
 </div>
@@ -317,7 +343,7 @@ const surv={
 const keys={};
 const touchState={mx:0,my:0,joyId:null,lookId:null,lx:0,ly:0};
 
-const player={x:0,footY:0,y:1.72,z:19.5,vx:0,vz:0,r:0.58};
+const player={x:0,footY:0,y:1.72,z:19.5,vx:0,vy:0,vz:0,r:0.58,grounded:true};
 const colliders=[];
 const surfaces=[];
 const clues=[];
@@ -416,7 +442,11 @@ torchGroup.position.set(0.3,-0.27,-0.48);
 camera.add(torchGroup);
 
 function isInsideSchool(x,z){
-  return x>-24.2&&x<24.2&&z>15.8&&z<40.2;
+  return (x>-24.2&&x<24.2&&z>15.8&&z<40.2)||(x>=23.8&&x<48.2&&z>19.0&&z<38.2);
+}
+
+function isInsidePcBang(x,z){
+  return x>38.8&&x<53.2&&z>62.8&&z<75.2;
 }
 
 function isInsideHome(x,z){
@@ -432,7 +462,7 @@ function isInsideStore(x,z){
 }
 
 function isAnyIndoor(x,z){
-  return isInsideSchool(x,z)||isInsideHome(x,z)||isInsideBunker(x,z)||isInsideStore(x,z);
+  return isInsideSchool(x,z)||isInsideHome(x,z)||isInsideBunker(x,z)||isInsideStore(x,z)||isInsidePcBang(x,z);
 }
 
 function getTrailX(z){
@@ -601,11 +631,19 @@ function buildSchoolInterior(){
   slab(39.5,16,4.25,4.5,32,floorMat);
   slab(48,8,0,9.0,20,floorMat);
   slab(39.5,16,-4.25,9.0,32,floorMat);
-  slab(48.8,24.8,0,13.65,28,ceilMat);
+  // 4층·5층·옥상 증축 (기존 3층 위)
+  slab(48,8,0,13.5,20,floorMat);
+  slab(39.5,16,4.25,13.5,32,floorMat);
+  slab(48,8,0,18.0,20,floorMat);
+  slab(39.5,16,-4.25,18.0,32,floorMat);
+  slab(48,8,0,22.5,20,ceilMat); // 5층 옥상 앞쪽 바닥 (계단 구멍 개방)
+  slab(39.5,16,4.25,22.5,32,ceilMat); // 5층 옥상 뒤쪽 바닥
 
   addWall(48,13.6,0.5,0,6.8,40,extMat,0,14);
   addWall(0.5,13.6,24,-24,6.8,28,extMat,0,14);
-  addWall(0.5,13.6,24,24,6.8,28,extMat,0,14);
+  // 1~3층 동쪽 신관 연결 복도 통로(z=19.6~23.4) 개방
+  addWall(0.5,13.6,3.6,24,6.8,17.8,extMat,0,14);
+  addWall(0.5,13.6,16.6,24,6.8,31.7,extMat,0,14);
 
   addWall(21.4,4.5,0.5,-13.3,2.25,16,extMat,0,4.5);
   addWall(21.4,4.5,0.5,13.3,2.25,16,extMat,0,4.5);
@@ -680,7 +718,8 @@ function buildSchoolInterior(){
   addWall(6.3,4.5,0.35,12.35,6.75,23.6,inWallMat,4.5,9.0);
   addWall(0.35,4.5,16.4,0,6.75,31.8,inWallMat,4.5,9.0);
 
-  addWall(10.0,4.5,0.35,-19.0,11.25,23.6,inWallMat,9.0,13.5);
+  // 3층 서쪽 계단(x=-24~-15.5)을 4층 통로로 완전 개방 (교장실 경계만 마감)
+  addWall(1.5,4.5,0.35,-14.75,11.25,23.6,inWallMat,9.0,13.5);
   addWall(6.2,4.5,0.35,-10.9,11.25,23.6,inWallMat,9.0,13.5);
   addWall(6.2,4.5,0.35,-1.1,11.25,23.6,inWallMat,9.0,13.5);
   addWall(13.5,4.5,0.35,8.75,11.25,23.6,inWallMat,9.0,13.5);
@@ -894,7 +933,7 @@ function buildBrightCity(){
       x=52+Math.random()*110;
       z=-26+Math.random()*115;
     }
-    if(x>34&&x<136&&z>-4&&z<22)continue;
+    if(x>-116&&x<146&&z>-24&&z<116)continue;
 
     if(n%5===0&&ai<24){
       const w=22+Math.random()*10,d=10+Math.random()*4,h=15+Math.random()*7;
@@ -1321,10 +1360,9 @@ function buildOutdoorWorld(){
     topB.position.set(cx,3.2,cz);topB.rotation.y=ang;scene.add(topB);
     colliders.push({type:'box',x0:Math.min(x0,x1)-0.4,x1:Math.max(x0,x1)+0.4,z0:Math.min(z0,z1)-0.4,z1:Math.max(z0,z1)+0.4});
   };
-  makeFence(-38,16,-38,-48);
+  makeFence(-38,3.6,-38,-48); // 서쪽 도로·주차장 방향 정문 통로 개방
   makeFence(38,16,38,11.8);
   makeFence(38,4.2,38,-48);
-  makeFence(-38,16,-24,16);
   makeFence(24,16,38,16);
   makeFence(-38,-48,-4.6,-48);
   makeFence(4.6,-48,38,-48);
@@ -1915,7 +1953,7 @@ function tryInteract(){
   }
 
   if(storyStep==='goSchoolMorning'&&player.footY<1.2&&Math.hypot(player.x+5.0,player.z-32.5)<3.0){
-    startBlackoutCutscene();
+    startSchoolClassEvent();
     return;
   }
 
@@ -2584,13 +2622,15 @@ function updateGuards(dt,nowSec){
   for(const gd of guards){
     const nearPl=Math.abs(player.footY-gd.y)<1.4&&Math.hypot(player.x-gd.x,player.z-gd.z)<3.2;
     if(nearPl){
-      gd.mesh.lookAt(player.x,gd.y+1.4,player.z);
+      // 수평(Y축)으로만 회전해 몸이 삐딱하게 기울어지는 버그 완전 차단
+      gd.mesh.rotation.set(0,Math.atan2(player.x-gd.x,player.z-gd.z),0);
       gd.mesh.userData.legL.rotation.x*=0.8;
       gd.mesh.userData.legR.rotation.x*=0.8;
       continue;
     }
     if(gd.wait>0){
       gd.wait-=dt;
+      gd.mesh.rotation.x=0;gd.mesh.rotation.z=0;
       gd.mesh.userData.legL.rotation.x*=0.85;
       gd.mesh.userData.legR.rotation.x*=0.85;
       continue;
@@ -2599,7 +2639,7 @@ function updateGuards(dt,nowSec){
     if(gd.x>=gd.maxX){gd.x=gd.maxX;gd.dir=-1;gd.wait=1.4}
     else if(gd.x<=gd.minX){gd.x=gd.minX;gd.dir=1;gd.wait=1.4}
     gd.mesh.position.set(gd.x,gd.y,gd.z);
-    gd.mesh.rotation.y=gd.dir>0?Math.PI/2:-Math.PI/2;
+    gd.mesh.rotation.set(0,gd.dir>0?Math.PI/2:-Math.PI/2,0);
     const sw=Math.sin(nowSec*5.6)*0.45;
     gd.mesh.userData.legL.rotation.x=sw;
     gd.mesh.userData.legR.rotation.x=-sw;
@@ -2607,7 +2647,7 @@ function updateGuards(dt,nowSec){
   }
   if(principalNpc){
     if(player.footY>=8.2&&Math.hypot(player.x+6,player.z-35.2)<9){
-      principalNpc.lookAt(player.x,10.5,player.z);
+      principalNpc.rotation.set(0,Math.atan2(player.x+6,player.z-35.2),0);
     }
   }
 }
@@ -2723,8 +2763,9 @@ function updateMonster(dt,moved,nowSec){
 }
 
 function resolveMovement(nx,nz){
-  nx=clamp(nx,-130,134);
-  nz=clamp(nz,-424,storyStep==='survival7'?118:39.4);
+  const townOpen=(storyStep==='freeTime'||storyStep==='morningHome'||storyStep==='goSchoolMorning'||storyStep==='schoolBreak'||storyStep==='survival7');
+  nx=clamp(nx,townOpen?-145:-130,townOpen?145:134);
+  nz=clamp(nz,-424,townOpen?124:39.4);
   const r=player.r,fy=player.footY;
   for(let pass=0;pass<2;pass++){
     for(let i=0;i<colliders.length;i++){
@@ -2790,8 +2831,58 @@ function updatePlayer(dt){
   const moved=curSpd>0.35;
   if(curSpd>0.04)resolveMovement(player.x+player.vx*dt,player.z+player.vz*dt);
 
+  // 방어적 초기화 (로드 직후에도 점프 100% 작동 보장)
+  if(player.grounded===undefined)player.grounded=true;
+  if(!Number.isFinite(player.vy))player.vy=0;
+
+  // 의자에 앉아 있는 상태 처리 (이동키나 점프 입력 시 자동 기립)
+  if(window.sittingSeat){
+    if(inputMoved||window.jumpQueued){
+      window.standUpFromSeat();
+      window.jumpQueued=false;
+    }else{
+      player.vx=0;player.vz=0;player.vy=0;player.grounded=true;
+      player.x=window.sittingSeat.x;
+      player.z=window.sittingSeat.z;
+      player.footY=window.sittingSeat.y;
+      player.y+=(window.sittingSeat.y+(window.sittingSeat.eyeH||1.22)-player.y)*Math.min(1,dt*14);
+      camera.position.set(player.x,player.y,player.z);
+      camera.rotation.set(pitch,yaw,0);
+      return false;
+    }
+  }
+
   const groundY=getWalkableY(player.x,player.z,player.footY);
-  player.footY+=(groundY-player.footY)*Math.min(1,dt*18);
+
+  // 점프 입력 처리 (Space / 모바일 점프 버튼)
+  if((window.jumpQueued||keys.Space)&&player.grounded){
+    window.jumpQueued=false;
+    player.footY=Math.max(player.footY,groundY)+0.06;
+    player.vy=7.4;
+    player.grounded=false;
+    playTone(230,400,0.09,'sine',0.08);
+  }
+  window.jumpQueued=false;
+
+  if(player.grounded){
+    if(player.footY>groundY+0.65){
+      player.grounded=false;
+      player.vy=0;
+    }else{
+      player.footY+=(groundY-player.footY)*Math.min(1,dt*18);
+      player.vy=0;
+    }
+  }else{
+    player.vy-=20.5*dt;
+    player.footY+=player.vy*dt;
+    // 하강 중(vy <= 0)일 때만 바닥 착지 판정
+    if(player.vy<=0&&player.footY<=groundY){
+      player.footY=groundY;
+      player.vy=0;
+      player.grounded=true;
+      playFootstep();
+    }
+  }
 
   if(sprinting&&moved){
     runDuration+=dt;
@@ -2804,7 +2895,7 @@ function updatePlayer(dt){
     runDuration=Math.max(0,runDuration-dt*1.8);
   }
 
-  if(moved){
+  if(moved&&player.grounded){
     bobT+=dt*(sprinting?13.2:7.8);
     stepAcc+=dt*(curSpd*0.42);
     if(stepAcc>=1){stepAcc=0;playFootstep()}
@@ -2812,18 +2903,21 @@ function updatePlayer(dt){
     bobT=0;stepAcc=0.65;
   }
 
-  const bobY=moved?Math.sin(bobT)*(sprinting?0.105:0.048):0;
-  const bobX=moved?Math.cos(bobT*0.5)*(sprinting?0.055:0.022):0;
-  const targetRoll=-ix*0.024+(moved&&sprinting?Math.sin(bobT*0.5)*0.018:0);
+  const mrOn=!!(window.gameSettings&&window.gameSettings.motionRelief);
+  const bobY=(!mrOn&&moved&&player.grounded)?Math.sin(bobT)*(sprinting?0.105:0.048):0;
+  const bobX=(!mrOn&&moved&&player.grounded)?Math.cos(bobT*0.5)*(sprinting?0.055:0.022):0;
+  const targetRoll=mrOn?0:(-ix*0.024+(moved&&player.grounded&&sprinting?Math.sin(bobT*0.5)*0.018:0));
   camRoll+=(targetRoll-camRoll)*Math.min(1,dt*9);
 
-  player.y+=(player.footY+1.72+bobY-player.y)*Math.min(1,dt*16);
+  player.y=player.grounded
+    ?(player.y+(player.footY+1.72+bobY-player.y)*Math.min(1,dt*18))
+    :(player.footY+1.72);
   camera.position.set(player.x+Math.cos(yaw)*bobX,player.y,player.z-Math.sin(yaw)*bobX);
-  camera.rotation.set(pitch,yaw,camRoll);
+  camera.rotation.set(pitch,yaw,mrOn?0:camRoll);
 
-  const targetFov=sprinting&&moved?79:72;
+  const targetFov=mrOn?84:(sprinting&&moved?79:72);
   if(Math.abs(camera.fov-targetFov)>0.05){
-    camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*7);
+    camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*(mrOn?18:7));
     camera.updateProjectionMatrix();
   }
 
@@ -2854,10 +2948,10 @@ function updatePlayer(dt){
 }
 
 function updateRainAndEnv(dt,nowSec){
-  const isDayNow=(storyStep==='morningHome'||storyStep==='goSchoolMorning'||(phase==='cutscene'&&cutT<6.8));
+  const isDayNow=(storyStep==='morningHome'||storyStep==='goSchoolMorning'||storyStep==='schoolBreak'||storyStep==='freeTime'||(phase==='cutscene'&&cutT<6.8));
   const indoors=isAnyIndoor(player.x,player.z);
   const inSchool=isInsideSchool(player.x,player.z);
-  const curFl=player.footY>=7.5?2:(player.footY>=3.2?1:0);
+  const curFl=player.footY>=17.2?4:(player.footY>=12.8?3:(player.footY>=7.5?2:(player.footY>=3.2?1:0)));
   $('rainFx').style.opacity=(indoors||isDayNow)?'0':'0.26';
 
   if(isDayNow){
@@ -2865,14 +2959,23 @@ function updateRainAndEnv(dt,nowSec){
     for(const sp of splashes)sp.mesh.visible=false;
     if(actx&&rainGain)rainGain.gain.value=0.001;
     if(actx&&droneGain)droneGain.gain.value=0.001;
-    for(let fl=0;fl<3;fl++)for(const item of floorLights[fl])item.light.visible=inSchool&&fl===curFl;
+    // 아침·낮에만 학교 1~5층 실내 조명을 밝고 안정적으로 점등
+    for(let fl=0;fl<floorLights.length;fl++){
+      const lit=inSchool&&Math.abs(fl-curFl)<=1;
+      for(const item of floorLights[fl]){
+        item.light.visible=lit;
+        if(lit)item.light.intensity=item.base*1.65;
+      }
+    }
+    ambLight.intensity=inSchool?1.35:1.18;
     return;
   }
 
-  for(let fl=0;fl<3;fl++){
-    const active=indoors&&fl===curFl;
+  for(let fl=0;fl<floorLights.length;fl++){
+    const active=inSchool&&fl===curFl;
     for(const item of floorLights[fl]){
       item.light.visible=active;
+      if(active)item.light.intensity=item.base;
     }
   }
 
@@ -3134,8 +3237,8 @@ function setModeUI(mob){
   $('modePC').classList.toggle('on',!mob);
   $('modeMob').classList.toggle('on',mob);
   $('ctrlGuide').textContent=mob
-    ?'왼쪽 조이스틱 이동 · 오른쪽 화면 드래그 시점 · 우측 버튼(확인/손전등/달리기 토글)'
-    :'WASD 이동 · 마우스 시점 · Shift 달리기 전환 · F 노란 손전등 · E 대화/회수 · H 괴물 수칙';
+    ?'왼쪽 조이스틱 이동 · 오른쪽 드래그 시점 · 우측 버튼(점프/확인/손전등/달리기)'
+    :'WASD 이동 · Space 점프 · 마우스 시점 · Shift 달리기 · F 손전등 · E 대화/회수 · N 공책';
 }
 
 function pauseGame(){
@@ -3185,8 +3288,9 @@ document.addEventListener('mousemove',e=>{
   if(lockIgnoreFrames>0){lockIgnoreFrames--;return}
   if(Math.abs(e.movementX)>110||Math.abs(e.movementY)>110)return;
   const mx=clamp(e.movementX,-60,60),my=clamp(e.movementY,-60,60);
-  yaw-=mx*0.0022;
-  pitch=clamp(pitch-my*0.0022,-1.18,1.18);
+  const sMul=(window.gameSettings&&window.gameSettings.motionRelief)?0.72:1;
+  yaw-=mx*0.0022*sMul;
+  pitch=clamp(pitch-my*0.0022*sMul,-1.18,1.18);
 });
 
 addEventListener('keydown',e=>{
@@ -3198,6 +3302,7 @@ addEventListener('keydown',e=>{
     else startBlackoutEscape();
     return;
   }
+  if(e.code==='Space'&&!e.repeat&&phase==='play'){e.preventDefault();tryJump()}
   if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&!e.repeat&&phase==='play')toggleSprint();
   if(e.code==='KeyF'&&phase==='play')toggleFlashlight();
   if(e.code==='KeyE'&&phase==='play')tryInteract();
@@ -3972,6 +4077,8 @@ function animate(now){
     updateBlackoutCutscene(dt);
   }else if(phase==='evacCut'){
     updateEvacCutscene(dt,nowSec);
+  }else if(phase==='eggCut'){
+    if(typeof updateEggCutscene==='function')updateEggCutscene(dt,nowSec);
   }else if(phase==='play'){
     playTime+=dt;
     const moved=updatePlayer(dt);
@@ -3981,7 +4088,8 @@ function animate(now){
     updateSchoolGhost(dt,nowSec);
     updateSurvivalMode(dt,nowSec);
     updateRainAndEnv(dt,nowSec);
-    updateHUD();
+    window._hudThrottle=(window._hudThrottle||0)+dt;
+    if(window._hudThrottle>=0.08){window._hudThrottle=0;updateHUD();}
     const sx=Math.round(player.x),sz=Math.round(player.z);
     moonLight.position.set(sx+36,player.footY+68,sz-42);
     moonLight.target.position.set(sx,player.footY,sz);
@@ -3995,6 +4103,2891 @@ function animate(now){
   }
   renderer.render(scene,camera);
 }
+// =========================================================================
+// 🏫 v3.0 통합 확장: 4~5층+옥상 개통 · 아침 점등 · 돌아다니는 학생 14명 · 대화 확장
+//    + 한국식 도로망 · 주차장 3곳 · 주행 자동차 · 휴먼빌 단지 & 확장된 상가 마을
+// =========================================================================
+let dailyDay=1,aptMysteryDone=false,hikeDone=false,hikingWithFriends=false,lunchEaten=false;
+let roofLeverMesh=null,roofLeverHandle=null;
+const roamingStudents=[],townNpcs=[],trafficCars=[];
+
+// 4층(index 3)·5층(index 4) 조명 슬롯 확장
+while(floorLights.length<5)floorLights.push([]);
+
+function buildCarMesh(colHex,kind){
+  const g=new THREE.Group();
+  const bodyM=new THREE.MeshPhongMaterial({color:colHex,shininess:70,specular:0xffffff});
+  const glassM=new THREE.MeshPhongMaterial({color:0x172230,shininess:100});
+  const tireM=new THREE.MeshPhongMaterial({color:0x14171c,shininess:12});
+  const rimM=new THREE.MeshPhongMaterial({color:0xcbd5e1,shininess:60});
+  const isVan=kind==='van',isBus=kind==='bus';
+  const w=isBus?2.45:(isVan?2.05:1.95);
+  const l=isBus?7.4:(isVan?4.8:4.45);
+  const h1=isBus?1.65:(isVan?1.05:0.78);
+
+  const lower=new THREE.Mesh(new THREE.BoxGeometry(w,h1,l),bodyM);
+  lower.position.y=0.42+h1/2;g.add(lower);
+
+  if(!isBus){
+    const cab=new THREE.Mesh(new THREE.BoxGeometry(w-0.22,isVan?0.78:0.62,isVan?3.4:2.25),glassM);
+    cab.position.set(0,0.42+h1+0.28,isVan?-0.25:-0.15);g.add(cab);
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(w-0.26,0.1,isVan?3.3:2.05),bodyM);
+    roof.position.set(0,0.42+h1+(isVan?0.68:0.6),isVan?-0.25:-0.15);g.add(roof);
+  }else{
+    const win=new THREE.Mesh(new THREE.BoxGeometry(w+0.04,0.85,l-0.7),glassM);
+    win.position.set(0,1.72,0.1);g.add(win);
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(w,0.45,l),bodyM);
+    roof.position.set(0,2.3,0);g.add(roof);
+  }
+
+  // 바퀴 4개
+  const wGeo=new THREE.CylinderGeometry(0.36,0.36,0.24,10).rotateZ(Math.PI/2);
+  const rGeo=new THREE.CylinderGeometry(0.18,0.18,0.26,8).rotateZ(Math.PI/2);
+  const wz=l*0.32;
+  [[-w/2+0.02,wz],[w/2-0.02,wz],[-w/2+0.02,-wz],[w/2-0.02,-wz]].forEach(([wx,pz])=>{
+    const wh=new THREE.Mesh(wGeo,tireM);wh.position.set(wx,0.36,pz);g.add(wh);
+    const rm=new THREE.Mesh(rGeo,rimM);rm.position.set(wx,0.36,pz);g.add(rm);
+  });
+
+  // 헤드라이트 / 테일라이트 / 번호판
+  const hlM=new THREE.MeshBasicMaterial({color:0xfef9c3});
+  const tlM=new THREE.MeshBasicMaterial({color:0xef4444});
+  [-w*0.32,w*0.32].forEach(lx=>{
+    const hl=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.18,0.06),hlM);hl.position.set(lx,0.84,l/2+0.02);g.add(hl);
+    const tl=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.18,0.06),tlM);tl.position.set(lx,0.88,-l/2-0.02);g.add(tl);
+  });
+  const plate=new THREE.Mesh(new THREE.BoxGeometry(0.54,0.16,0.04),new THREE.MeshBasicMaterial({color:0xf8fafc}));
+  plate.position.set(0,0.62,l/2+0.03);g.add(plate);
+  return g;
+}
+
+(function buildSchoolUpperAndRealisticTown(){
+  const extMat=new THREE.MeshPhongMaterial({color:0x4b453f,shininess:6});
+  const inWallMat=new THREE.MeshPhongMaterial({color:0x7e8a82,shininess:6});
+  const stepMat=new THREE.MeshPhongMaterial({color:0x595d66,shininess:8});
+  const railMat=new THREE.MeshPhongMaterial({color:0x788292,shininess:20});
+  const woodMat=new THREE.MeshPhongMaterial({color:0x5a3c24,shininess:10});
+
+  // ================= 1. 학교 4층·5층·옥상 구조 & 아침 조명 =================
+  // 3층 -> 4층 (서쪽 계단)
+  surfaces.push({x0:-23.5,x1:-19.5,z0:23.8,z1:34.2,yFn:(x,z)=>9.0+clamp((z-24)/10,0,1)*2.25});
+  surfaces.push({x0:-23.5,x1:-15.5,z0:34.0,z1:39.8,y:11.25});
+  surfaces.push({x0:-19.5,x1:-15.5,z0:23.8,z1:34.2,yFn:(x,z)=>11.25+clamp((34-z)/10,0,1)*2.25});
+  // 4층 바닥 & 4층 -> 5층 (동쪽 계단)
+  surfaces.push({x0:-24,x1:24,z0:16,z1:24.1,y:13.5});
+  surfaces.push({x0:-15.5,x1:24,z0:24.0,z1:40,y:13.5});
+  surfaces.push({x0:19.5,x1:23.5,z0:23.8,z1:34.2,yFn:(x,z)=>13.5+clamp((z-24)/10,0,1)*2.25});
+  surfaces.push({x0:15.5,x1:23.5,z0:34.0,z1:39.8,y:15.75});
+  surfaces.push({x0:15.5,x1:19.5,z0:23.8,z1:34.2,yFn:(x,z)=>15.75+clamp((34-z)/10,0,1)*2.25});
+  // 5층 바닥 & 5층 -> 옥상 (서쪽 계단)
+  surfaces.push({x0:-24,x1:24,z0:16,z1:24.1,y:18.0});
+  surfaces.push({x0:-24,x1:15.5,z0:24.0,z1:40,y:18.0});
+  surfaces.push({x0:-23.5,x1:-19.5,z0:23.8,z1:34.2,yFn:(x,z)=>18.0+clamp((z-24)/10,0,1)*2.25});
+  surfaces.push({x0:-23.5,x1:-15.5,z0:34.0,z1:39.8,y:20.25});
+  surfaces.push({x0:-19.5,x1:-15.5,z0:23.8,z1:34.2,yFn:(x,z)=>20.25+clamp((34-z)/10,0,1)*2.25});
+  // 옥상 바닥 (서쪽 계단 구멍 개방 -> 5층으로 정상 하강 가능!)
+  surfaces.push({x0:-24,x1:24,z0:16,z1:24.1,y:22.5});
+  surfaces.push({x0:-15.5,x1:24,z0:24.0,z1:40,y:22.5});
+  // 옥상 계단 추락 방지 난간(서쪽 칸막이) + 내려가는 계단 안내판
+  addWall(4.0,1.2,0.22,-21.5,23.1,23.85,railMat,22.5,25.5);
+  addSignPlate('▼ 5층 내려가는 계단',-17.5,24.1,24.2,Math.PI,'#0f3b28','#fde68a',3.2,0.65);
+
+  // 4·5층 외벽 + 외벽 창문
+  addWall(48,9.0,0.5,0,18.0,40,extMat,13.5,22.5);
+  addWall(0.5,9.0,24,-24,18.0,28,extMat,13.5,22.5);
+  addWall(0.5,9.0,24,24,18.0,28,extMat,13.5,22.5);
+  addWall(48,9.0,0.5,0,18.0,16,extMat,13.5,22.5);
+  const winGlass=new THREE.MeshBasicMaterial({color:0x60a5fa,transparent:true,opacity:0.45});
+  [15.8,20.3].forEach(wy=>{
+    for(let wx=-20;wx<=20;wx+=5){
+      const wm=new THREE.Mesh(new THREE.PlaneGeometry(3.4,2.2),winGlass);
+      wm.position.set(wx,wy,15.72);wm.rotation.y=Math.PI;scene.add(wm);
+    }
+  });
+  // 옥상 난간 & 계단실 옥탑방 지붕
+  addWall(48,1.3,0.4,0,23.15,16,railMat,22.5,24.5);
+  addWall(48,1.3,0.4,0,23.15,40,railMat,22.5,24.5);
+  addWall(0.4,1.3,24,-24,23.15,28,railMat,22.5,24.5);
+  addWall(0.4,1.3,24,24,23.15,28,railMat,22.5,24.5);
+  addWall(0.4,3.4,16,-15.5,24.2,32,extMat,22.5,26.0);
+  addWall(8.6,0.3,16.4,-19.7,25.9,32,extMat,false);
+
+  const buildStair=(bx,by,flip)=>{
+    const s1=flip?bx+2:bx-2,s2=flip?bx-2:bx+2;
+    for(let i=0;i<14;i++){
+      const m1=new THREE.Mesh(new THREE.BoxGeometry(3.8,0.22,0.76),stepMat);
+      m1.position.set(s1,by+(i+0.5)*(2.25/14),24.35+i*(9.7/14));scene.add(m1);
+      const m2=new THREE.Mesh(new THREE.BoxGeometry(3.8,0.22,0.76),stepMat);
+      m2.position.set(s2,by+2.25+(i+0.5)*(2.25/14),33.65-i*(9.7/14));scene.add(m2);
+    }
+    const land=new THREE.Mesh(new THREE.BoxGeometry(8.0,0.28,5.8),stepMat);
+    land.position.set(bx,by+2.12,36.9);scene.add(land);
+    addWall(0.3,4.5,10.0,bx,by+2.25,29.0,inWallMat,by,by+4.5);
+  };
+  buildStair(-19.5,9.0,false);
+  buildStair(19.5,13.5,true);
+  buildStair(-19.5,18.0,false);
+
+  // 4·5층 복도/교실 조명 등록 (아침·낮에 환하게 점등)
+  [3,4].forEach(fl=>{
+    const fy=fl*4.5;
+    [-12,0,12].forEach(lx=>{
+      const tube=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.08,0.24),new THREE.MeshBasicMaterial({color:0xfef9c3}));
+      tube.position.set(lx,fy+4.32,19.8);scene.add(tube);
+    });
+    const flL=new THREE.PointLight(0xfff4d6,1.15,34,1.4);
+    flL.position.set(0,fy+4.0,22.0);scene.add(flL);
+    floorLights[fl].push({light:flL,base:1.15});
+  });
+  // 1·2·3층 교실 안쪽 추가 조명 (아침·낮에 교실도 환하게!)
+  [0,1,2].forEach(fl=>{
+    const fy=fl*4.5;
+    const rmL=new THREE.PointLight(0xfff4d6,0.95,28,1.5);
+    rmL.position.set(-7.8,fy+4.0,32.0);scene.add(rmL);
+    floorLights[fl].push({light:rmL,base:0.95});
+  });
+
+  // 4층 급식실 & 과학실 구분 벽 (넓은 출입구 개방)
+  addWall(0.35,4.5,16,-15.5,15.75,32,inWallMat,13.5,18.0);
+  addWall(0.35,4.5,16,15.5,15.75,32,inWallMat,13.5,18.0);
+  addSignPlate('▲ 4층 급식실 올라가는 계단',-21.5,12.5,23.3,Math.PI,'#0f3b28','#fde68a',3.6,0.72);
+  addSignPlate('🍱 4층 학생 급식실 (점심 배식)',0,16.8,23.3,Math.PI,'#b45309','#fef9c3',5.2,0.8);
+  addSignPlate('▲ 5층 도서관 · 옥상 계단',21.5,17.0,23.3,Math.PI,'#7f1d1d','#fca5a5',3.8,0.72);
+  addSignPlate('📚 5층 도서관 · 동아리실',0,21.4,23.3,Math.PI,'#1e3a8a','#fde68a',4.6,0.78);
+  addSignPlate('⚠️ 5층 옥상 꼭대기 계단',-21.5,21.5,23.3,Math.PI,'#7f1d1d','#fde047',3.8,0.72);
+
+  // 4층 급식실 배식대 + 테이블 + 영양사 선생님
+  addWall(11.0,0.95,1.2,4,13.98,37.8,new THREE.MeshPhongMaterial({color:0xdbeafe,shininess:40}),13.5,18.0);
+  [27.5,30.8,34.0].forEach(tz=>{
+    addWall(6.2,0.75,1.15,-5,13.88,tz,woodMat,13.5,18.0);
+    addWall(6.2,0.75,1.15,6,13.88,tz,woodMat,13.5,18.0);
+  });
+  // 5층 도서관 책장
+  const shelfM=new THREE.MeshPhongMaterial({color:0x4a2e1b,shininess:8});
+  [-8,-2,4,10].forEach(bx=>addWall(0.7,2.4,6.5,bx,19.2,32.5,shelfM,18.0,22.5));
+
+  // 5층 옥상 꼭대기: 물탱크 + 수상한 정전 레버
+  const tank=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,3.4,12),new THREE.MeshPhongMaterial({color:0x64748b,shininess:18}));
+  tank.position.set(14,24.2,33);scene.add(tank);
+  roofLeverMesh=new THREE.Group();
+  roofLeverMesh.position.set(0,22.5,28);
+  const pedestal=new THREE.Mesh(new THREE.BoxGeometry(0.9,1.3,0.7),new THREE.MeshPhongMaterial({color:0x1e293b,shininess:20}));
+  pedestal.position.y=0.65;
+  roofLeverHandle=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.75,0.14),new THREE.MeshBasicMaterial({color:0xef4444}));
+  roofLeverHandle.position.set(0,1.45,0);roofLeverHandle.rotation.x=-0.5;
+  const rGlow=new THREE.PointLight(0xff2222,2.2,12,1.6);rGlow.position.set(0,1.9,0);
+  roofLeverMesh.add(pedestal,roofLeverHandle,rGlow);
+  scene.add(roofLeverMesh);
+  addSignPlate('⚠️ [위험] 중앙 전력 차단 레버 (절대 조작 금지)',0,24.6,29.5,Math.PI,'#7f1d1d','#fde047',5.4,0.9);
+
+  // ================= 2. 한국식 도로망 · 인도 · 횡단보도 · 신호등 =================
+  const asphMat=new THREE.MeshPhongMaterial({color:0x232730,shininess:12});
+  const sideMat=new THREE.MeshPhongMaterial({color:0x8c8a82,shininess:6});
+  const whiteLine=new THREE.MeshBasicMaterial({color:0xf1f5f9});
+  const yellowLine=new THREE.MeshBasicMaterial({color:0xfacc15});
+  const bumpMat=new THREE.MeshPhongMaterial({color:0xd97706,shininess:14});
+
+  const addRoad=(w,d,x,z,yOff)=>{
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),asphMat);
+    m.rotation.x=-Math.PI/2;m.position.set(x,yOff||0.025,z);scene.add(m);
+  };
+  // 남북 메인 도로 (x=-46, 폭 15m) + 학교 앞 서쪽 진입도로 (z=10) + 남쪽 상가대로 (z=51)
+  addRoad(15,155,-46,35,0.025);
+  addRoad(92,12,-84,10,0.028);
+  addRoad(170,14,-18,51,0.03);
+  // 보도블록 인도
+  const addSidewalk=(w,d,x,z)=>{
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,0.12,d),sideMat);
+    m.position.set(x,0.05,z);scene.add(m);
+  };
+  addSidewalk(3.2,130,-55.1,36);
+  addSidewalk(3.2,36,-36.9,-12);
+  addSidewalk(76,3.4,-1,42.3);
+  addSidewalk(78,3.4,0,59.7);
+
+  // 중앙선 & 점선 차선 & 횡단보도 & 과속방지턱
+  const c1=new THREE.Mesh(new THREE.PlaneGeometry(0.32,145),yellowLine);c1.rotation.x=-Math.PI/2;c1.position.set(-46,0.042,35);scene.add(c1);
+  const c2=new THREE.Mesh(new THREE.PlaneGeometry(160,0.32),yellowLine);c2.rotation.x=-Math.PI/2;c2.position.set(-18,0.044,51);scene.add(c2);
+  for(let rz=-26;rz<=98;rz+=8){
+    if(Math.abs(rz-10)<10||Math.abs(rz-51)<10)continue;
+    [-49.8,-42.2].forEach(lx=>{
+      const d=new THREE.Mesh(new THREE.PlaneGeometry(0.16,3.6),whiteLine);d.rotation.x=-Math.PI/2;d.position.set(lx,0.042,rz);scene.add(d);
+    });
+  }
+  // 사거리 횡단보도 2곳 (학교 정문 사거리 & 남쪽 상가 사거리)
+  [10,51].forEach(cz=>{
+    for(let i=-3;i<=3;i++){
+      const z1=new THREE.Mesh(new THREE.PlaneGeometry(1.0,4.8),whiteLine);z1.rotation.x=-Math.PI/2;z1.position.set(-46+i*2.0,0.048,cz-9.5);scene.add(z1);
+      const z2=new THREE.Mesh(new THREE.PlaneGeometry(1.0,4.8),whiteLine);z2.rotation.x=-Math.PI/2;z2.position.set(-46+i*2.0,0.048,cz+9.5);scene.add(z2);
+      const z3=new THREE.Mesh(new THREE.PlaneGeometry(4.8,1.0),whiteLine);z3.rotation.x=-Math.PI/2;z3.position.set(-36.2,0.048,cz+i*1.8);scene.add(z3);
+    }
+  });
+  // 과속방지턱 (어린이 보호구역)
+  const bump=new THREE.Mesh(new THREE.BoxGeometry(14.6,0.14,1.2),bumpMat);bump.position.set(-46,0.07,-5);scene.add(bump);
+  addSignPlate('어린이 보호구역 · 서행 30',-37.2,3.4,-4,Math.PI/2,'#facc15','#111827',2.8,0.9);
+
+  // 한국식 노란 가로형 신호등 & 공중 전선 & 도로명 표지판
+  const poleM=new THREE.MeshPhongMaterial({color:0x334155,shininess:15});
+  const sigYel=new THREE.MeshPhongMaterial({color:0xeab308,shininess:25});
+  [[-37.5,3.5,0],[-54.5,16.5,Math.PI],[-37.5,43.5,0],[-54.5,58.5,Math.PI]].forEach(([sx,sz,ry])=>{
+    const sg=new THREE.Group();sg.position.set(sx,0,sz);sg.rotation.y=ry;
+    const p=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.18,7.4,8),poleM);p.position.y=3.7;sg.add(p);
+    const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,7.8,8).rotateZ(Math.PI/2),poleM);arm.position.set(-3.8,6.5,0);sg.add(arm);
+    const box=new THREE.Mesh(new THREE.BoxGeometry(2.6,0.68,0.46),sigYel);box.position.set(-4.4,6.5,0.2);sg.add(box);
+    [0xef4444,0xfacc15,0x22c55e].forEach((col,idx)=>{
+      const l=new THREE.Mesh(new THREE.CircleGeometry(0.19,10),new THREE.MeshBasicMaterial({color:col}));
+      l.position.set(-5.15+idx*0.75,6.5,0.45);sg.add(l);
+    });
+    scene.add(sg);
+  });
+  addSignPlate('휴먼빌로 45번길 →',-37.5,4.9,3.5,Math.PI/2,'#1d4ed8','#ffffff',3.4,0.72);
+  addSignPlate('뒷산상가길 ↔',-37.5,4.9,43.5,Math.PI/2,'#1d4ed8','#ffffff',3.2,0.72);
+  const wireMat=new THREE.LineBasicMaterial({color:0x111827});
+  for(let w=0;w<3;w++){
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-37.5,7.2-w*0.26,3.5),new THREE.Vector3(-46,6.5-w*0.26,10),new THREE.Vector3(-54.5,7.2-w*0.26,16.5)
+    ]),wireMat));
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-54.5,7.2-w*0.26,16.5),new THREE.Vector3(-54.5,6.6-w*0.26,37),new THREE.Vector3(-54.5,7.2-w*0.26,58.5)
+    ]),wireMat));
+  }
+
+  // 마을버스 정류장 (학교 서문 건너편)
+  addWall(0.18,2.6,4.8,-56.4,1.3,0,new THREE.MeshPhongMaterial({color:0x38bdf8,transparent:true,opacity:0.45}),0,3);
+  addWall(1.6,0.16,5.0,-55.7,2.65,0,new THREE.MeshPhongMaterial({color:0x1e293b}),false);
+  addWall(0.55,0.48,3.2,-55.9,0.24,0,woodMat,0,1.5);
+  addSignPlate('🚌 뒷산중학교·휴먼빌 정류장 (03번)',-55.5,3.25,0,Math.PI/2,'#1e3a8a','#fef08a',4.2,0.75);
+
+  // 가로수 (도로변)
+  const trM=new THREE.MeshPhongMaterial({color:0x5c3d24}),lfM=new THREE.MeshPhongMaterial({color:0x2d6a4f});
+  [[-56,-14],[-56,20],[-56,42],[-56,66],[-36,-16],[-36,42],[-22,42],[-4,42],[14,42],[30,42]].forEach(([tx,tz])=>{
+    const tk=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.22,2.8,6),trM);tk.position.set(tx,1.4,tz);scene.add(tk);
+    const lf=new THREE.Mesh(new THREE.SphereGeometry(1.45,8,8),lfM);lf.position.set(tx,3.4,tz);scene.add(lf);
+    colliders.push({type:'cyl',x:tx,z:tz,r:0.45});
+  });
+
+  // ================= 3. 주차장 3곳 & 주차된 자동차 + 주행 자동차 =================
+  const lotMat=new THREE.MeshPhongMaterial({color:0x323844,shininess:10});
+  const stopMat=new THREE.MeshPhongMaterial({color:0xfacc15,shininess:15});
+  const buildParkingLot=(cx,cz,cols,rows,title,carsSpec)=>{
+    const lw=cols*3.4+3,ld=rows*5.8+4;
+    const pad=new THREE.Mesh(new THREE.PlaneGeometry(lw,ld),lotMat);
+    pad.rotation.x=-Math.PI/2;pad.position.set(cx,0.032,cz);scene.add(pad);
+    addSignPlate('🅿️ '+title,cx,3.2,cz-ld/2+0.4,0,'#1d4ed8','#ffffff',4.4,0.85);
+    const x0=cx-(cols*3.4)/2;
+    for(let r=0;r<rows;r++){
+      const sz=cz-(rows*5.8)/2+r*5.8+2.9;
+      for(let c=0;c<=cols;c++){
+        const ln=new THREE.Mesh(new THREE.PlaneGeometry(0.14,4.8),whiteLine);
+        ln.rotation.x=-Math.PI/2;ln.position.set(x0+c*3.4,0.042,sz);scene.add(ln);
+      }
+      for(let c=0;c<cols;c++){
+        const sx=x0+c*3.4+1.7;
+        const stp=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.12,0.18),stopMat);
+        stp.position.set(sx,0.08,sz-2.1);scene.add(stp);
+        const spec=carsSpec[r*cols+c];
+        if(spec){
+          const car=buildCarMesh(spec.col,spec.kind);
+          car.position.set(sx,0,sz+0.1);
+          car.rotation.y=spec.rot||0;
+          scene.add(car);
+          colliders.push({type:'box',x0:sx-1.15,x1:sx+1.15,z0:sz-2.2,z1:sz+2.3,y0:0,y1:2.2});
+        }
+      }
+    }
+  };
+
+  // 주차장 ① 학교 교직원 주차장 (학교 서쪽 옆)
+  buildParkingLot(-31,29,3,2,'교직원 주차장',[
+    {col:0xcbd5e1},{col:0x1e293b},null,
+    {col:0xf8fafc},null,{col:0x334155}
+  ]);
+  // 주차장 ② 휴먼빌 아파트 지상 주차장
+  buildParkingLot(-86,74,5,2,'휴먼빌 아파트 주차장',[
+    {col:0xe2e8f0},{col:0x94a3b8},{col:0x1e3a8a},null,{col:0xdc2626},
+    null,{col:0xf8fafc},{col:0x475569},{col:0xfacc15,kind:'van'},null
+  ]);
+  // 주차장 ③ 남쪽 상가 공영 주차장
+  buildParkingLot(28,70,4,2,'뒷산 상가 공영주차장',[
+    {col:0xfacc15,kind:'van'},{col:0xcbd5e1},null,{col:0x0f766e},
+    {col:0xf8fafc},null,{col:0x1e293b},{col:0x94a3b8}
+  ]);
+
+  // 도로 주행 자동차 5대 (세단·SUV·노란 학원차·마을버스)
+  [
+    {axis:'z',fixedX:-42.2,pos:-20,min:-34,max:102,dir:1,spd:5.8,col:0xcbd5e1,kind:'sedan'},
+    {axis:'z',fixedX:-49.8,pos:82,min:-34,max:102,dir:-1,spd:5.4,col:0x2563eb,kind:'bus'},
+    {axis:'z',fixedX:-42.2,pos:44,min:-34,max:102,dir:1,spd:6.2,col:0xf8fafc,kind:'sedan'},
+    {axis:'x',fixedZ:54.2,pos:-90,min:-102,max:56,dir:1,spd:5.2,col:0xfacc15,kind:'van'},
+    {axis:'x',fixedZ:47.8,pos:32,min:-102,max:56,dir:-1,spd:5.6,col:0x334155,kind:'sedan'}
+  ].forEach(tc=>{
+    const m=buildCarMesh(tc.col,tc.kind);
+    if(tc.axis==='z'){m.position.set(tc.fixedX,0,tc.pos);m.rotation.y=tc.dir>0?0:Math.PI}
+    else{m.position.set(tc.pos,0,tc.fixedZ);m.rotation.y=tc.dir>0?Math.PI/2:-Math.PI/2}
+    scene.add(m);
+    trafficCars.push({...tc,mesh:m});
+  });
+
+  // ================= 4. 휴먼빌 아파트 단지 & 확장된 리얼 마을 =================
+  const aptMat=new THREE.MeshPhongMaterial({color:0xe8e4da,shininess:8});
+  const aptWin=new THREE.MeshBasicMaterial({color:0x334155});
+  const buildAptBuilding=(cx,cz,label)=>{
+    addWall(14,34,16,cx,17,cz,aptMat,0,34);
+    addSignPlate(label,cx+7.15,26,cz,Math.PI/2,'#f8fafc','#78350f',6.8,2.8);
+    for(let fl=1;fl<9;fl++){
+      for(let dz=-5;dz<=5;dz+=5){
+        const w=new THREE.Mesh(new THREE.PlaneGeometry(3.2,2.0),aptWin);
+        w.position.set(cx+7.08,fl*3.6,cz+dz);w.rotation.y=Math.PI/2;scene.add(w);
+      }
+    }
+  };
+  buildAptBuilding(-65,30,'휴먼빌 110동');
+  buildAptBuilding(-89,30,'휴먼빌 111동');
+  buildAptBuilding(-65,72,'휴먼빌 112동');
+  addSignPlate('🏢 110동 공동현관 (E: 엘리베이터)',-57.7,3.4,30,Math.PI/2,'#1e293b','#fde047',4.8,0.82);
+
+  // 휴먼빌 110동 10층 미스터리 복도 (y=28)
+  surfaces.push({x0:-72,x1:-58,z0:22,z1:38,y:28});
+  const aptFl=new THREE.Mesh(new THREE.BoxGeometry(14,0.3,16),new THREE.MeshPhongMaterial({color:0x475569}));
+  aptFl.position.set(-65,27.85,30);scene.add(aptFl);
+  const aptCeil=new THREE.Mesh(new THREE.BoxGeometry(14,0.3,16),new THREE.MeshPhongMaterial({color:0x334155}));
+  aptCeil.position.set(-65,31.5,30);scene.add(aptCeil);
+  const aptL=new THREE.PointLight(0xffdf85,1.9,20,1.5);aptL.position.set(-65,31.0,30);scene.add(aptL);
+  addSignPlate('1004호 — 문 틈에 꽂힌 수상한 편지',-70.5,29.6,30,Math.PI/2,'#450a0a','#fca5a5',4.2,0.85);
+
+  // 아파트 경비초소 & 단지 놀이터
+  addWall(3.2,2.8,3.2,-59,1.4,19,new THREE.MeshPhongMaterial({color:0x3b82f6,shininess:12}),0,3);
+  addSignPlate('휴먼빌 경비실',-57.2,2.5,19,Math.PI/2,'#1e3a8a','#fef08a',2.6,0.55);
+  const sandPad=new THREE.Mesh(new THREE.PlaneGeometry(16,12),new THREE.MeshPhongMaterial({color:0xd6c39c}));
+  sandPad.rotation.x=-Math.PI/2;sandPad.position.set(-84,-0.01+0.04,-4);scene.add(sandPad);
+  addSignPlate('🎠 휴먼빌 어린이 놀이터',-84,3.1,2.2,0,'#047857','#fef9c3',4.4,0.8);
+  const slideM=new THREE.MeshPhongMaterial({color:0xf59e0b,shininess:20});
+  addWall(2.2,2.4,2.2,-86,1.2,-5,slideM,0,3);
+  const chute=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.16,3.4),new THREE.MeshPhongMaterial({color:0xef4444}));
+  chute.position.set(-83.6,1.1,-5);chute.rotation.z=-0.52;scene.add(chute);
+
+  // 남쪽 상가 거리 (24시 편의점 · 뒷산 분식집 · 행복 빵집)
+  const buildShop=(cx,cz,w,d,wallCol,signTxt,signBg)=>{
+    addWall(w,5.4,d,cx,2.7,cz,new THREE.MeshPhongMaterial({color:wallCol,shininess:10}),0,6);
+    addSignPlate(signTxt,cx,4.4,cz-d/2-0.12,Math.PI,signBg,'#ffffff',w-1.2,1.05);
+    const glass=new THREE.Mesh(new THREE.PlaneGeometry(w-2.2,2.4),new THREE.MeshBasicMaterial({color:0xfef3c7,transparent:true,opacity:0.75}));
+    glass.position.set(cx,1.6,cz-d/2-0.08);glass.rotation.y=Math.PI;scene.add(glass);
+  };
+  buildShop(-25,69,12,10,0xe2e8f0,'🏪 24시 뒷산 편의점','#059669');
+  buildShop(-8,69,12,10,0xfed7aa,'🍢 원조 뒷산 떡볶이·분식','#dc2626');
+  buildShop(9,69,12,10,0xfde68a,'🥐 행복 베이커리 & 문구점','#b45309');
+  // 편의점 앞 파라솔 테이블
+  [-28,-22].forEach(px=>{
+    const tb=new THREE.Mesh(new THREE.CylinderGeometry(0.65,0.65,0.08,12),new THREE.MeshPhongMaterial({color:0xf8fafc}));
+    tb.position.set(px,0.85,62.4);scene.add(tb);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,2.4,6),poleM);
+    pole.position.set(px,1.2,62.4);scene.add(pole);
+    const umb=new THREE.Mesh(new THREE.ConeGeometry(1.5,0.6,10),new THREE.MeshPhongMaterial({color:0x10b981}));
+    umb.position.set(px,2.45,62.4);scene.add(umb);
+  });
+
+  // 동네 소공원 (상가 뒤편 z=82..100)
+  const parkPad=new THREE.Mesh(new THREE.PlaneGeometry(34,18),new THREE.MeshPhongMaterial({color:0x2d6a4f}));
+  parkPad.rotation.x=-Math.PI/2;parkPad.position.set(-14,0.03,91);scene.add(parkPad);
+  addSignPlate('🌳 뒷산마을 소공원',-14,3.1,82.5,Math.PI,'#14532d','#fef08a',4.4,0.82);
+  [-22,-14,-6].forEach(bx=>addWall(2.4,0.52,0.75,bx,0.26,87,woodMat,0,1.2));
+
+  // ================= 5. 돌아다니는 학생 14명 & 마을 NPC (풍부한 대화) =================
+  const stuSpecs=[
+    // 1-1 반 친구들 + 1층 복도
+    {name:'민우 (1-1 단짝)',y:0,x:-10.2,z:29.5,x0:-12,x1:-4,z0:26,z1:35,suit:0x1e40af,bag:0x111827,
+     lines:['야! 오늘 점심 급식 돈까스랑 감자튀김이래! 4층 급식실 빨리 가자!','방과 후에 편의점 앞에서 컵라면 먹을래? 아님 뒷산 등산 갈까?','근데 5층 옥상에 빨간 레버 진짜 건드리면 안 된대… 선생님 표정이 엄청 진지했어.']},
+    {name:'지수 (1-1 반장)',y:0,x:-7.6,z:29.5,x0:-12,x1:-4,z0:25,z1:35,suit:0x1e3a5f,bag:0xec4899,
+     lines:['쉬는 시간마다 공책(N키)에 수업 내용 정리해 두면 좋대!','휴먼빌 110동 10층 복도에 이상한 편지가 붙어 있다는 소문 들었어?','하교하고 집 침대에서 자면 내일 아침이 다시 시작된대. 여유롭게 동네 구경해 봐!']},
+    {name:'현준 (1-1 등산광)',y:0,x:-10.5,z:32.6,x0:-12,x1:10,z0:18,z1:34,suit:0x1e3a5f,bag:0x22c55e,
+     lines:['하교하고 자유시간에 뒷산 입구로 와! 낮에는 괴물 없으니까 같이 정상까지 올라가자!','어젯밤엔 비가 엄청 왔는데 오늘은 날씨가 맑아서 등산하기 딱이야!','4층 급식실 계단 이제 안 막혀 있더라! 아까 4층 갔다 왔어.']},
+    {name:'서연 (1-2반)',y:0,x:-4,z:19.6,x0:-15,x1:14,z0:18.2,z1:21.5,suit:0x312e81,bag:0xf59e0b,
+     lines:['안녕! 1-1반 애지? 우리 반에서도 5층 옥상 레버 얘기 다 하던데…','1층 복도가 아침엔 이렇게 밝고 환한데, 밤에 오면 진짜 무서울 것 같아.','너 1-1반 교실 책상에 필통 잘 챙겼어? 맨날 잃어버리잖아~']},
+    {name:'도윤 (1-3반)',y:0,x:8,z:19.8,x0:-14,x1:16,z0:18.2,z1:21.6,suit:0x1f2937,bag:0x3b82f6,
+     lines:['아까 서문 앞 도로에서 마을버스 지나가는 거 봤어! 동네가 확 넓어졌더라.','하교하고 뒷산 떡볶이집 가려는데 같이 갈래? 거기 어묵 국물이 최고야!','오늘 체육 시간에 운동장에서 축구하기로 했어!']},
+    // 2층 다른 반 아이들
+    {name:'하은 (2-1반)',y:4.5,x:-6,z:19.6,x0:-14,x1:14,z0:18.2,z1:21.5,suit:0x1e3a5f,bag:0xa855f7,
+     lines:['2층 2-1반 교실 뒤편에 누가 세계 지도책을 두고 갔던데, 너네 반 거니?','쉬는 시간이 10분밖에 안 되는데 4층 급식실까지 올라갔다 내려오면 숨차!','아침에 학교 불 다 켜져 있으니까 공부할 맛 나네.']},
+    {name:'시우 (2-2반)',y:4.5,x:7.8,z:29.5,x0:2,x1:12,z0:25,z1:35,suit:0x1e293b,bag:0xef4444,
+     lines:['2-2반에 붉은 낙서 노트 봤어? 누가 장난으로 괴물 수칙을 써놨더라고.','점심시간에 급식실 줄 서기 전에 빨리 올라가야 해!','방과 후에 상가 공영주차장 쪽에 노란 학원차 기다리고 있더라.']},
+    {name:'예진 (2-2반)',y:4.5,x:4,z:19.8,x0:-13,x1:15,z0:18.2,z1:21.5,suit:0x312e81,bag:0x38bdf8,
+     lines:['3층 서쪽 계단으로 올라가면 바로 4층 급식실이야! 예전엔 잠겨있더니 열렸네.','휴먼빌 아파트 단지에 새로 놀이터랑 주차장도 엄청 깔끔하게 정리됐더라.','혹시 5층 도서관 가봤어? 조용해서 쉬기 좋아!']},
+    // 3층 & 4층 급식실 아이들
+    {name:'태현 (3-1반 선배)',y:9.0,x:5,z:19.6,x0:-13,x1:14,z0:18.2,z1:21.5,suit:0x0f172a,bag:0x64748b,
+     lines:['어이 후배! 3층 교장실 앞에서는 조용히 걸어 다녀야지.','저기 서쪽 계단으로 올라가면 4층 급식실이고, 거기서 동쪽 계단 타면 5층이야.','5층 옥상 꼭대기엔 절대 올라가지 마. 작년 선배들이 거기 레버 건드렸다가 난리 났었어.']},
+    {name:'수빈 (3-2반 선배)',y:13.5,x:-4,z:28.5,x0:-12,x1:12,z0:25,z1:34,suit:0x1e3a5f,bag:0xf43f5e,
+     lines:['와, 4층 급식실 냄새 좋다! 오늘 반찬 진짜 푸짐하네!','밥 먹고 나면 바로 하교 자유시간이니까 동네 구경 실컷 해 봐!','저기 배식대 앞에 가서 [E] 누르면 점심 먹을 수 있어.']},
+    {name:'건우 (1-2반)',y:13.5,x:6,z:29.5,x0:-10,x1:12,z0:25,z1:34,suit:0x1e40af,bag:0x10b981,
+     lines:['4층 급식실 창문 너머로 동네가 다 보여!','배고프다… 돈까스 두 장 받아야지!','5층 도서관 들렀다가 옥상도 구경할 수 있대. 근데 빨간 레버는 건드리지 마!']},
+    // 5층 도서관 & 운동장 아이들
+    {name:'지민 (도서부원)',y:18.0,x:-2,z:20.0,x0:-12,x1:12,z0:18.2,z1:22.0,suit:0x1e293b,bag:0x6366f1,
+     lines:['여긴 5층 도서관 복도야. 서쪽 계단으로 한 층 더 올라가면 옥상 꼭대기야.','도서관 옛날 신문에 "휴먼빌 110동 1004호" 얘기가 적혀 있었어. 가볼래?','쉿, 도서관 앞에서는 조용히~']},
+    {name:'준서 (축구부)',y:0,x:-12,z:-12,x0:-22,x1:18,z0:-26,z1:4,suit:0x15803d,bag:0,
+     lines:['쉬는 시간에 운동장에서 공 차는 게 제일 재밌지!','서문 쪽으로 나가면 횡단보도랑 신호등 사거리 바로 나와!','낮에는 뒷산 입구도 평화로워 보이는데 밤엔 왜 그렇게 음산할까?']},
+    {name:'유나 (미술부)',y:0,x:10,z:-8,x0:-16,x1:22,z0:-22,z1:6,suit:0x7e22ce,bag:0xfacc15,
+     lines:['오늘 하늘 색깔 진짜 예쁘다! 뒷산 스케치하러 나왔어.','학교 서쪽 옆에 선생님들 교직원 주차장도 생겼더라!','방과 후에 소공원 벤치에서 쉬다 가면 기분 좋아져.']}
+  ];
+
+  stuSpecs.forEach((sp,idx)=>{
+    const m=buildHuman({suit:sp.suit,pants:0x27272a,tie:0xdc2626,bag:sp.bag});
+    m.position.set(sp.x,sp.y,sp.z);
+    m.visible=false;
+    scene.add(m);
+    roamingStudents.push({
+      ...sp,mesh:m,tx:sp.x,tz:sp.z,wait:Math.random()*2,spd:1.5+Math.random()*0.7,lineIdx:0,phase:idx*1.3
+    });
+  });
+
+  // 마을 & 급식실 고정 NPC
+  [
+    {name:'영양사 선생님 (4층 급식실)',x:4.0,y:13.5,z:36.2,suit:0xf8fafc,pants:0x64748b,
+     lines:['어서 오렴! 오늘 점심은 바삭한 등심 돈까스랑 미역국이란다!','남기지 말고 맛있게 먹고 튼튼하게 자라야지~ 배식대 앞에서 [E]로 식사하렴.']},
+    {name:'휴먼빌 아파트 경비원',x:-56.8,y:0,z:19.0,suit:0x1e3a8a,pants:0x111827,cap:true,
+     lines:['어서 오게 학생! 110동 엘리베이터는 바로 앞 공동현관에 있네.','요즘 110동 10층 복도에서 이상한 편지가 자꾸 발견된다더군… 한번 가보려나?','도로 건널 땐 꼭 횡단보도로 다니게! 차들이 꽤 다녀.']},
+    {name:'24시 편의점 알바생',x:-25.0,y:0,z:63.2,suit:0x059669,pants:0x1f2937,
+     lines:['어서 오세요~ 학교 끝나고 왔구나! 앞 파라솔에서 쉬다 가도 돼요!','저녁에 비 오는 날엔 뒷산 쪽 절대 가지 마. 어른들도 다 꺼려하더라.','맞은편 공영주차장에 노란 학원차 벌써 와 있던데, 학원 안 늦었어?']},
+    {name:'떡볶이 분식집 사장님',x:-8.0,y:0,z:63.2,suit:0xdc2626,pants:0x374151,
+     lines:['학생! 떡볶이 1인분 먹고 갈래? 어묵 국물은 공짜야!','뒷산중학교 애들이 하교할 때마다 여기가 제일 북적거려.','저 뒤편 소공원에도 벤치랑 나무 새로 심어놔서 산책하기 좋단다.']},
+    {name:'소공원 산책 주민',x:-14.0,y:0,z:85.6,suit:0x78350f,pants:0x334155,
+     lines:['날씨가 참 좋네요. 우리 동네가 도로도 넓어지고 공원도 생겨서 살기 좋아졌어요.','학교 5층 옥상에서 가끔 이상한 기계 소리가 들리던데, 수리 중인가 봐요.']}
+  ].forEach(np=>{
+    const m=buildHuman({suit:np.suit,pants:np.pants,cap:np.cap});
+    m.position.set(np.x,np.y,np.z);
+    m.visible=false;
+    scene.add(m);
+    townNpcs.push({...np,mesh:m,lineIdx:0});
+  });
+})();
+
+// 📓 공책 필기 기능
+const NOTE_KEY='ren_school_notebook_v1';
+function openNotebook(){
+  phase='npc';
+  if(document.pointerLockElement)document.exitPointerLock();
+  $('noteInput').value=localStorage.getItem(NOTE_KEY)||'';
+  $('noteModal').classList.remove('hide');
+}
+function closeNotebook(){
+  localStorage.setItem(NOTE_KEY,$('noteInput').value);
+  $('noteModal').classList.add('hide');
+  phase='play';
+  if(!isMobile)renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();
+  showSub('📓 공책에 필기를 저장했습니다.',2.2);
+}
+$('btnNote').onclick=()=>{if(phase==='play')openNotebook()};
+$('btnNoteClose').onclick=closeNotebook;
+$('btnNoteStamp').onclick=()=>{
+  const stamp=`\n[${dailyDay}일차 수업 필기] 선생님: "학교 5층 옥상 중앙 전력 레버는 절대 만지지 말 것!"`;
+  $('noteInput').value+=stamp;
+  localStorage.setItem(NOTE_KEY,$('noteInput').value);
+};
+addEventListener('keydown',e=>{
+  if(e.code==='KeyN'&&phase==='play')openNotebook();
+});
+
+// 📖 1교시 수업 -> 쉬는시간 -> 4층 급식실 -> 하교 & 자유시간 일상 루프
+function startSchoolClassEvent(){
+  openNpcModal(
+    `📖 ${dailyDay}일차 1교시 수업 (담임 선생님)`,
+    '<div class="ruleBox warm"><b>"자, 다들 자리에 앉았지? 오늘 수업 시작한다! 중요한 건 공책에 꼭 필기해 두렴."</b>"참고로 4층 급식실 계단이 오늘부터 열렸으니 점심시간에 질서 있게 올라가거라. 그리고 <b>5층 옥상 꼭대기 빨간 레버</b>는 절대 건드리지 말 것!"</div>',
+    [
+      {text:'📓 공책에 필기하며 수업 듣기',cls:'gold',onClick:()=>{
+        $('npcModal').classList.add('hide');
+        storyStep='schoolBreak';
+        openNotebook();
+        $('noteInput').value+=($('noteInput').value?'\n':'')+`[${dailyDay}일차 수업] 4층 급식실 개방! 5층 옥상 빨간 레버는 절대 조작 금지.`;
+        showAlert('🔔 딩동댕동~ 쉬는 시간! 복도와 교실의 친구들과 떠들거나 4층 급식실로 올라가세요!',5.0);
+      }},
+      {text:'🔔 수업 마치고 쉬는 시간으로',cls:'red',onClick:()=>{
+        storyStep='schoolBreak';
+        closeNpcModal();
+        showAlert('🔔 딩동댕동~ 쉬는 시간! 반 아이들·다른 반 친구들과 대화하거나 4층 급식실에서 점심을 먹으세요!',5.0);
+      }}
+    ]
+  );
+}
+
+// 돌아다니는 학생 & 도로 주행 자동차 업데이트
+function updateRoamingAndTraffic(dt,nowSec){
+  const isDaySchool=(storyStep==='goSchoolMorning'||storyStep==='schoolBreak'||storyStep==='freeTime'||storyStep==='morningHome');
+
+  // 1) 돌아다니는 학생 14명
+  for(const st of roamingStudents){
+    st.mesh.visible=isDaySchool;
+    if(!isDaySchool)continue;
+    const nearPl=Math.abs(player.footY-st.y)<1.5&&Math.hypot(player.x-st.x,player.z-st.z)<3.0;
+    if(nearPl){
+      st.mesh.rotation.set(0,Math.atan2(player.x-st.x,player.z-st.z),0);
+      st.mesh.userData.legL.rotation.x*=0.8;
+      st.mesh.userData.legR.rotation.x*=0.8;
+      continue;
+    }
+    if(st.wait>0){
+      st.wait-=dt;
+      st.mesh.userData.legL.rotation.x*=0.85;
+      st.mesh.userData.legR.rotation.x*=0.85;
+      continue;
+    }
+    const dx=st.tx-st.x,dz=st.tz-st.z,d=Math.hypot(dx,dz);
+    if(d<0.45){
+      st.wait=1.2+Math.random()*2.6;
+      st.tx=st.x0+Math.random()*(st.x1-st.x0);
+      st.tz=st.z0+Math.random()*(st.z1-st.z0);
+      continue;
+    }
+    st.x+=(dx/d)*st.spd*dt;
+    st.z+=(dz/d)*st.spd*dt;
+    st.mesh.position.set(st.x,st.y,st.z);
+    st.mesh.rotation.set(0,Math.atan2(dx,dz),0);
+    const sw=Math.sin(nowSec*6.2+st.phase)*0.45;
+    st.mesh.userData.legL.rotation.x=sw;
+    st.mesh.userData.legR.rotation.x=-sw;
+    st.mesh.userData.armL.rotation.x=-sw*0.6;
+    st.mesh.userData.armR.rotation.x=sw*0.6;
+  }
+
+  // 2) 마을 고정 NPC 표시 & 플레이어 응시 (수평 회전만)
+  for(const np of townNpcs){
+    np.mesh.visible=isDaySchool;
+    if(!isDaySchool)continue;
+    if(Math.abs(player.footY-np.y)<1.8&&Math.hypot(player.x-np.x,player.z-np.z)<6.0){
+      np.mesh.rotation.set(0,Math.atan2(player.x-np.x,player.z-np.z),0);
+    }
+  }
+
+  // 3) 도로 주행 자동차 (플레이어가 바로 앞에 있으면 자동 정지)
+  for(const tc of trafficCars){
+    tc.mesh.visible=(storyStep!=='blackoutEscape'&&storyStep!=='mountain');
+    if(!tc.mesh.visible)continue;
+    const cx=tc.mesh.position.x,cz=tc.mesh.position.z;
+    const plDist=Math.hypot(player.x-cx,player.z-cz);
+    if(plDist<5.2)continue;
+    tc.pos+=tc.dir*tc.spd*dt;
+    if(tc.pos>tc.max)tc.pos=tc.min;
+    else if(tc.pos<tc.min)tc.pos=tc.max;
+    if(tc.axis==='z')tc.mesh.position.set(tc.fixedX,0,tc.pos);
+    else tc.mesh.position.set(tc.pos,0,tc.fixedZ);
+  }
+}
+
+// 기존 updateGuards에 자연스럽게 연결
+const _origUpdateGuardsV3=updateGuards;
+updateGuards=function(dt,nowSec){
+  _origUpdateGuardsV3(dt,nowSec);
+  updateRoamingAndTraffic(dt,nowSec);
+};
+
+// 기존 tryInteract 확장
+const _origTryInteractV3=tryInteract;
+tryInteract=function(){
+  if(phase!=='play')return;
+
+  // 1) 5층 옥상 수상한 레버 -> 기존 정전 사태 시작
+  if(player.footY>=21.5&&Math.hypot(player.x,player.z-28)<3.6){
+    openNpcModal(
+      '⚠️ 5층 옥상 수상한 전력 레버',
+      '<div class="ruleBox"><b>[경고] 이 레버를 당기면 학교 전체 비상 정전 사태가 시작됩니다!</b>평화로운 일상 루프를 끝내고 공포의 정전 탈출 스토리로 진입하시겠습니까?</div>',
+      [
+        {text:'⚡ 레버를 당긴다 (정전 사태 시작!)',cls:'red',onClick:()=>{
+          roofLeverHandle.rotation.x=0.6;
+          $('npcModal').classList.add('hide');
+          startBlackoutCutscene();
+        }},
+        {text:'아직 당기지 않는다 (일상 계속)',cls:'gold',onClick:closeNpcModal}
+      ]
+    );
+    return;
+  }
+
+  // 2) 돌아다니는 학생들과 대화 (다중 대사 순환 + 공책 메모 옵션)
+  for(const st of roamingStudents){
+    if(st.mesh.visible&&Math.abs(player.footY-st.y)<1.5&&Math.hypot(player.x-st.x,player.z-st.z)<3.0){
+      const txt=st.lines[st.lineIdx%st.lines.length];
+      st.lineIdx++;
+      openNpcModal(
+        '🧑 '+st.name,
+        `<div class="ruleBox white">"${txt}"</div>`,
+        [
+          {text:'💬 다른 얘기 더 듣기',cls:'gold',onClick:()=>{
+            const nextTxt=st.lines[st.lineIdx%st.lines.length];st.lineIdx++;
+            $('npcBody').innerHTML=`<div class="ruleBox white">"${nextTxt}"</div>`;
+          }},
+          {text:'고마워! 이따 보자',cls:'red',onClick:closeNpcModal}
+        ]
+      );
+      return;
+    }
+  }
+
+  // 3) 마을 & 급식실 NPC 대화
+  for(const np of townNpcs){
+    if(np.mesh.visible&&Math.abs(player.footY-np.y)<1.8&&Math.hypot(player.x-np.x,player.z-np.z)<3.4){
+      const txt=np.lines[np.lineIdx%np.lines.length];
+      np.lineIdx++;
+      openNpcModal(
+        '💬 '+np.name,
+        `<div class="ruleBox warm">"${txt}"</div>`,
+        [
+          {text:'💬 더 이야기하기',cls:'gold',onClick:()=>{
+            const nextTxt=np.lines[np.lineIdx%np.lines.length];np.lineIdx++;
+            $('npcBody').innerHTML=`<div class="ruleBox warm">"${nextTxt}"</div>`;
+          }},
+          {text:'안녕히 계세요!',cls:'red',onClick:closeNpcModal}
+        ]
+      );
+      return;
+    }
+  }
+
+  // 4) 4층 급식실 점심 식사 -> 하교 & 자유시간 시작
+  if((storyStep==='schoolBreak'||storyStep==='goSchoolMorning')&&player.footY>=12.8&&player.footY<16&&Math.hypot(player.x-4,player.z-36)<5.5){
+    lunchEaten=true;
+    storyStep='freeTime';
+    openNpcModal(
+      '🍱 4층 급식실 점심시간',
+      '<div class="ruleBox warm"><b>따끈한 등심 돈까스 정식과 미역국을 맛있게 먹었다!</b>방과 후 종이 울렸다! 이제 하루 동안 <b>자유 시간</b>이다.<br>• 서쪽 도로 건너 <b>휴먼빌 110동 아파트 미스터리</b> 조사<br>• <b>상가 거리(편의점·분식집·소공원·주차장)</b> 산책 및 주민 대화<br>• <b>뒷산 입구</b>에서 친구들과 낮 등반<br>• <b>집 침대</b>에서 잠자면 다음 날 일상 반복! (5층 옥상 레버 조작 시 정전 사태)</div>',
+      [{text:'🎒 하교하기 (자유 시간 시작!)',cls:'gold',onClick:()=>{
+        closeNpcModal();
+        showAlert('☀️ 하교 완료! 서문 도로·상가 거리·휴먼빌 110동·뒷산 등반을 자유롭게 즐겨보세요!',6.0);
+      }}]
+    );
+    return;
+  }
+
+  // 5) 휴먼빌 110동 아파트 엘리베이터 (1층 <-> 10층)
+  if(storyStep==='freeTime'&&player.footY<2&&Math.hypot(player.x+57.5,player.z-30)<4.2){
+    player.x=-60;player.z=30;player.footY=28;player.y=29.72;
+    showSub('🛗 휴먼빌 110동 10층 복도에 도착했다. 1004호 문 앞을 살펴보자.',4.0);
+    return;
+  }
+  if(player.footY>26&&Math.hypot(player.x+69.5,player.z-30)<4.5){
+    aptMysteryDone=true;
+    openNpcModal(
+      '📩 1004호 문 틈의 미스터리 편지',
+      '<div class="ruleBox"><b>"학교 5층 옥상 꼭대기 빨간 레버는 절대 당기지 마라… 작년에 그걸 당긴 날, 온 학교가 암흑에 잠겼다."</b>아파트 미스터리 퀘스트 완료! 이제 1층으로 내려가거나 5층 옥상을 확인해 보자.</div>',
+      [{text:'🛗 1층으로 내려가기',cls:'gold',onClick:()=>{
+        player.x=-55.5;player.z=30;player.footY=0;player.y=1.72;
+        closeNpcModal();
+        showSub('🏢 아파트 미스터리 해결! (단서를 확인했습니다)',4.0);
+      }}]
+    );
+    return;
+  }
+
+  // 6) 자유 시간: 뒷산 입구 친구와 낮 등반 시작 & 정상 도착
+  if(storyStep==='freeTime'&&!hikingWithFriends&&Math.hypot(player.x,player.z+46)<6.5){
+    hikingWithFriends=true;
+    openNpcModal(
+      '⛰️ 친구들과 낮 뒷산 등반!',
+      '<div class="ruleBox warm"><b>현준: "오, 왔구나! 낮에는 괴물도 없으니 정상 송신탑까지 같이 올라가 보자!"</b>노란 말뚝 등산로를 따라 정상 송신탑(z=-405)까지 올라가세요!</div>',
+      [{text:'🥾 등반 출발!',cls:'gold',onClick:closeNpcModal}]
+    );
+    return;
+  }
+  if(storyStep==='freeTime'&&hikingWithFriends&&!hikeDone&&player.z<-390){
+    hikeDone=true;
+    showAlert('⛰️ 친구들과 뒷산 정상 등반 성공! 맑은 공기가 상쾌하다!',5.0);
+    return;
+  }
+
+  // 7) 자유 시간: 우리 집 침대에서 잠자기 -> 다음 날 일상 반복
+  if(storyStep==='freeTime'&&isInsideHome(player.x,player.z)&&Math.hypot(player.x-127.8,player.z-11.8)<3.6){
+    dailyDay++;
+    lunchEaten=false;hikingWithFriends=false;
+    openNpcModal(
+      `🛏️ ${dailyDay-1}일차 하루 마무리`,
+      `<div class="ruleBox warm"><b>평화로운 하루를 보내고 침대에 누웠다…</b>다음 날 아침(${dailyDay}일차)이 밝았습니다! (5층 옥상 레버를 누르기 전까지 평화로운 일상이 반복됩니다.)</div>`,
+      [{text:`☀️ ${dailyDay}일차 아침 시작`,cls:'gold',onClick:()=>{
+        closeNpcModal();
+        enterMorningPhase();
+      }}]
+    );
+    return;
+  }
+
+  _origTryInteractV3();
+};
+
+const _origUpdateHUDV3=updateHUD;
+updateHUD=function(){
+  _origUpdateHUDV3();
+  if(player.footY>=21.5)$('zoneName').textContent='🏫 학교 5층 옥상 꼭대기';
+  else if(player.footY>=17.2)$('zoneName').textContent='📚 학교 5층 도서관 · 동아리실';
+  else if(player.footY>=12.8&&isInsideSchool(player.x,player.z))$('zoneName').textContent='🍱 학교 4층 급식실';
+  else if(player.footY>26)$('zoneName').textContent='🏢 휴먼빌 110동 10층 복도';
+  else if(player.x<-56&&player.z>56&&player.z<88)$('zoneName').textContent='🅿️ 휴먼빌 아파트 주차장';
+  else if(player.x<-56&&player.z>-14&&player.z<10)$('zoneName').textContent='🎠 휴먼빌 어린이 놀이터';
+  else if(player.x<-56&&player.z>=10&&player.z<=56)$('zoneName').textContent='🏢 휴먼빌 아파트 단지';
+  else if(player.x>-38&&player.x<-24&&player.z>18&&player.z<40)$('zoneName').textContent='🅿️ 학교 교직원 주차장';
+  else if(player.x>-56&&player.x<-36&&player.z>-35&&player.z<100)$('zoneName').textContent='🚦 휴먼빌로 45번길 사거리';
+  else if(player.x>-36&&player.x<20&&player.z>56&&player.z<78)$('zoneName').textContent='🏪 뒷산 상가 거리 (편의점·분식집)';
+  else if(player.x>=20&&player.x<40&&player.z>56&&player.z<82)$('zoneName').textContent='🅿️ 뒷산 상가 공영주차장';
+  else if(player.x>-34&&player.x<6&&player.z>=78&&player.z<102)$('zoneName').textContent='🌳 뒷산마을 소공원';
+
+  if(storyStep==='schoolBreak'){
+    $('objText').textContent=`🔔 ${dailyDay}일차 쉬는 시간 · 학교를 돌아다니는 친구들과 대화하거나 4층 급식실에서 점심을 드세요. (N: 공책)`;
+  }else if(storyStep==='freeTime'){
+    $('objText').textContent=`☀️ ${dailyDay}일차 하교 자유 시간 · 아파트 미스터리(${aptMysteryDone?'완료':'미완'}) · 뒷산 등반(${hikeDone?'완료':'미완'}) · 상가/공원 산책 · 집 침대(다음 날)`;
+  }
+
+  const pEl=$('prompt');
+  let extra='';
+  if(player.footY>=21.5&&Math.hypot(player.x,player.z-28)<3.6)extra='⚠️ [E] 5층 옥상 수상한 레버 조작하기';
+  else if((storyStep==='schoolBreak'||storyStep==='goSchoolMorning')&&player.footY>=12.8&&player.footY<16&&Math.hypot(player.x-4,player.z-36)<5.5)extra='🍱 [E] 4층 급식실에서 점심 먹기';
+  else if(storyStep==='freeTime'&&player.footY<2&&Math.hypot(player.x+57.5,player.z-30)<4.2)extra='🛗 [E] 휴먼빌 110동 엘리베이터 타기 (10층)';
+  else if(player.footY>26&&Math.hypot(player.x+69.5,player.z-30)<4.5)extra='📩 [E] 1004호 수상한 편지 읽기';
+  else if(storyStep==='freeTime'&&!hikingWithFriends&&Math.hypot(player.x,player.z+46)<6.5)extra='⛰️ [E] 친구들과 뒷산 낮 등반 시작';
+  else if(storyStep==='freeTime'&&isInsideHome(player.x,player.z)&&Math.hypot(player.x-127.8,player.z-11.8)<3.6)extra='🛏️ [E] 침대에서 자고 다음 날 일상 시작';
+  if(!extra){
+    for(const st of roamingStudents){
+      if(st.mesh.visible&&Math.abs(player.footY-st.y)<1.5&&Math.hypot(player.x-st.x,player.z-st.z)<3.0){
+        extra=`💬 [E] ${st.name}와 대화하기`;break;
+      }
+    }
+  }
+  if(!extra){
+    for(const np of townNpcs){
+      if(np.mesh.visible&&Math.abs(player.footY-np.y)<1.8&&Math.hypot(player.x-np.x,player.z-np.z)<3.4){
+        extra=`💬 [E] ${np.name}와 대화하기`;break;
+      }
+    }
+  }
+  if(extra){pEl.textContent=extra;pEl.classList.remove('hide')}
+};
+
+// =========================================================================
+// ✨ v4.0 확장: 점프 · 5슬롯 저장(구버전 1슬롯 자동 이관) · 벽 상단 LED 조명
+//    + 밝은 4·5층/햇살 도서관 리모델링 + 학교 학생 12명 추가 (총 26명)
+// =========================================================================
+function tryJump(){
+  if(phase!=='play'||!player.grounded)return;
+  player.vy=6.8;
+  player.grounded=false;
+  playTone(220,380,0.09,'sine',0.08);
+}
+if($('tbJump'))$('tbJump').addEventListener('pointerdown',e=>{e.preventDefault();tryJump()});
+
+// ================= 1. 벽 상단 LED 조명 & 밝은 4·5층·도서관 리모델링 =================
+const wallLedBars=[];
+const wallLedFloorLights=[[],[],[],[],[]];
+
+(function buildBrightUpperFloorsAndWallLeds(){
+  // 4층 급식실 & 5층 도서관 밝은 바닥·벽면·창문 리모델링
+  const brightCafFloor=new THREE.MeshPhongMaterial({color:0xf3ead8,shininess:22});
+  const brightLibFloor=new THREE.MeshPhongMaterial({color:0xe8d4b0,shininess:26});
+  const creamWallMat=new THREE.MeshPhongMaterial({color:0xf6f2e6,shininess:8});
+  const sunnyWinMat=new THREE.MeshBasicMaterial({color:0xe0f2fe});
+
+  // 4층 급식실 밝은 바닥 & 크림색 벽 패널 & 메뉴판 & 정수기
+  const f4Overlay=new THREE.Mesh(new THREE.PlaneGeometry(31,15.4),brightCafFloor);
+  f4Overlay.rotation.x=-Math.PI/2;f4Overlay.position.set(0,13.52,32);scene.add(f4Overlay);
+  const f4BackWall=new THREE.Mesh(new THREE.PlaneGeometry(30.6,4.2),creamWallMat);
+  f4BackWall.position.set(0,15.6,39.65);f4BackWall.rotation.y=Math.PI;scene.add(f4BackWall);
+  addSignPlate('🍽️ 오늘의 급식: 등심 돈까스 · 미역국 · 계란말이 · 딸기우유',-5,16.2,39.55,Math.PI,'#fef3c7','#92400e',7.2,1.1);
+  // 4층 남쪽 큰 채광 창문
+  [-10,0,10].forEach(wx=>{
+    const w=new THREE.Mesh(new THREE.PlaneGeometry(5.2,2.4),sunnyWinMat);
+    w.position.set(wx,15.9,39.58);w.rotation.y=Math.PI;scene.add(w);
+  });
+
+  // 5층 햇살 도서관 밝은 원목 바닥 & 크림색 벽 & 열람 테이블/의자 & 채광 창문
+  const f5Overlay=new THREE.Mesh(new THREE.PlaneGeometry(38.6,15.4),brightLibFloor);
+  f5Overlay.rotation.x=-Math.PI/2;f5Overlay.position.set(-4.2,18.02,32);scene.add(f5Overlay);
+  const f5BackWall=new THREE.Mesh(new THREE.PlaneGeometry(38,4.2),creamWallMat);
+  f5BackWall.position.set(-4.2,20.1,39.65);f5BackWall.rotation.y=Math.PI;scene.add(f5BackWall);
+  addSignPlate('📚 5층 햇살 도서관 — 조용히 책을 읽고 쉬는 공간',-4,21.0,39.55,Math.PI,'#eff6ff','#1e3a8a',7.4,1.0);
+  // 5층 큰 채광 창문
+  [-16,-6,4,12].forEach(wx=>{
+    const w=new THREE.Mesh(new THREE.PlaneGeometry(4.8,2.4),sunnyWinMat);
+    w.position.set(wx,20.4,39.58);w.rotation.y=Math.PI;scene.add(w);
+  });
+
+  // 5층 도서관 컬러풀한 책 꽂힌 책장 & 열람 책상·스탠드·사서 데스크
+  const brightBookTex=makeTex(128,128,(g,w,h)=>{
+    g.fillStyle='#a67c52';g.fillRect(0,0,w,h);
+    const cols=['#ef4444','#3b82f6','#10b981','#f59e0b','#8b5cf6','#ec4899','#06b6d4'];
+    for(let r=0;r<4;r++){
+      g.fillStyle='#78512d';g.fillRect(4,r*32+26,w-8,5);
+      for(let x=6;x<w-10;x+=10){
+        g.fillStyle=cols[(x+r*3)%cols.length];g.fillRect(x,r*32+4,8,22);
+      }
+    }
+  });
+  const brightShelfM=new THREE.MeshPhongMaterial({map:brightBookTex,shininess:10});
+  const libDeskM=new THREE.MeshPhongMaterial({color:0xd9b382,shininess:14});
+  const chairM=new THREE.MeshPhongMaterial({color:0x60a5fa,shininess:12});
+  [-13,-7,1,7].forEach(bx=>addWall(0.65,2.5,5.8,bx,19.25,35.6,brightShelfM,18.0,22.5));
+  // 열람용 책상 3세트 + 책상 스탠드
+  [-10,-2,6].forEach(dx=>{
+    addWall(3.6,0.78,1.5,dx,18.39,28.4,libDeskM,18.0,22.5);
+    [-1.1,1.1].forEach(cx=>{
+      const ch=new THREE.Mesh(new THREE.BoxGeometry(0.48,0.46,0.48),chairM);
+      ch.position.set(dx+cx,18.23,27.2);scene.add(ch);
+      const ch2=ch.clone();ch2.position.set(dx+cx,18.23,29.6);scene.add(ch2);
+    });
+    const lamp=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.18,0.34,8),new THREE.MeshBasicMaterial({color:0xfef08a}));
+    lamp.position.set(dx,18.96,28.4);scene.add(lamp);
+  });
+  // 사서 안내 데스크
+  addWall(3.2,0.95,1.2,-12.5,18.48,25.5,libDeskM,18.0,22.5);
+
+  // ================= 벽 위 LED 조명 바 (1층~5층 · 다크 프레임 + 선명한 디퓨저) =================
+  const ledFrameM=new THREE.MeshPhongMaterial({color:0x1e293b,shininess:35});
+  const ledCapM=new THREE.MeshPhongMaterial({color:0x475569,shininess:40});
+  const addWallLedBar=(x,y,z,rotY,len,floorIdx)=>{
+    const grp=new THREE.Group();
+    grp.position.set(x,y,z);grp.rotation.y=rotY||0;
+    // 벽에서 0.24m 돌출되는 슬림 알루미늄 본체 + 양쪽 캡 + 앞/아래 LED 발광면
+    const frame=new THREE.Mesh(new THREE.BoxGeometry(len,0.24,0.22),ledFrameM);
+    const capL=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.26,0.25),ledCapM);capL.position.x=-len/2;
+    const capR=capL.clone();capR.position.x=len/2;
+    const stripMat=new THREE.MeshBasicMaterial({color:0x2b3440});
+    const frontStrip=new THREE.Mesh(new THREE.BoxGeometry(len-0.18,0.12,0.04),stripMat);
+    frontStrip.position.set(0,-0.02,0.11);
+    const botStrip=new THREE.Mesh(new THREE.BoxGeometry(len-0.18,0.04,0.14),stripMat);
+    botStrip.position.set(0,-0.125,0.02);
+    grp.add(frame,capL,capR,frontStrip,botStrip);
+    scene.add(grp);
+    wallLedBars.push({stripMat,floorIdx});
+  };
+
+  for(let fl=0;fl<5;fl++){
+    const wy=fl*4.5+3.28; // 시야에 또렷이 들어오는 벽 상단 높이
+    // 복도 남측(z=16.38) & 북측(z=23.26) 벽 상단 LED 바
+    [-16,-6,6,16].forEach(lx=>{
+      addWallLedBar(lx,wy,16.38,0,3.6,fl);
+      addWallLedBar(lx,wy,23.26,Math.PI,3.6,fl);
+    });
+    // 교실 / 4층 급식실 / 5층 도서관 뒤쪽 벽 앞면(z=39.42 — 크림 벽면 앞)
+    [-9,4].forEach(lx=>{
+      addWallLedBar(lx,wy,39.42,Math.PI,4.4,fl);
+    });
+    // LED에 맞춘 깔끔하고 균일한 광원 (눈부심 없는 자연 LED 밝기)
+    const ledCol=fl>=3?0xfff6e5:0xf0f7ff;
+    const ledPow=fl>=3?0.95:0.78;
+    [[-12,19.8],[0,19.8],[12,19.8],[-6,31.5],[6,31.5]].forEach(([lx,lz])=>{
+      const l=new THREE.PointLight(ledCol,ledPow,22,1.85);
+      l.position.set(lx,fl*4.5+3.1,lz);
+      l.visible=false;
+      scene.add(l);
+      wallLedFloorLights[fl].push({light:l,base:ledPow});
+    });
+  }
+
+  // ================= 학교 학생 12명 추가 (총 26명) =================
+  const extraStudents=[
+    // 1층 추가
+    {name:'재원 (1-1반)',y:0,x:-5.6,z:34.2,x0:-12,x1:-4,z0:26,z1:36,suit:0x1e3a5f,bag:0x0ea5e9,
+     lines:['오늘 아침에 벽 위에 새로 달린 LED 불빛 진짜 환하지 않아?','점프(Space) 연습하고 있어! 복도에서 너무 높이 뛰면 선생님한테 혼나려나?']},
+    {name:'채원 (1-3반)',y:0,x:11.0,z:19.2,x0:-12,x1:16,z0:18.2,z1:21.6,suit:0x312e81,bag:0xf472b6,
+     lines:['1층 로비가 밝으니까 학교 올 맛 난다!','점심시간 되면 4층 급식실에 애들 엄청 몰릴 테니 미리 올라가자!']},
+    // 2층 추가
+    {name:'민서 (2-1반)',y:4.5,x:-7.5,z:31.0,x0:-12,x1:-3,z0:25,z1:36,suit:0x1e3a5f,bag:0x34d399,
+     lines:['2층도 벽 위 LED 조명 켜지니까 교실이 엄청 환해졌어!','너 5층 도서관 가봤어? 리모델링해서 진짜 예쁘고 밝아졌더라!']},
+    {name:'준호 (2-3반)',y:4.5,x:-11.0,z:19.5,x0:-14,x1:14,z0:18.2,z1:21.6,suit:0x1e293b,bag:0xfb923c,
+     lines:['쉬는 시간엔 친구들이랑 복도 돌아다니는 게 제일 재밌지!','방과 후에 휴먼빌 아파트 놀이터에서 모이기로 했어.']},
+    // 3층 추가
+    {name:'소연 (3-1반)',y:9.0,x:-2.0,z:19.5,x0:-14,x1:14,z0:18.2,z1:21.6,suit:0x0f172a,bag:0xc084fc,
+     lines:['3층 서쪽 계단으로 올라가면 바로 4층 급식실이야!','교장실 앞이라 살짝 긴장되는데, 아침엔 밝아서 괜찮네.']},
+    {name:'우진 (3-2반)',y:9.0,x:11.0,z:19.8,x0:-12,x1:14,z0:18.2,z1:21.6,suit:0x1e293b,bag:0x38bdf8,
+     lines:['요즘 5층 도서관에서 시험 공부하는 선배들이 많대.','일시정지 메뉴에서 저장 슬롯 5개나 쓸 수 있다며? 중요한 순간마다 저장해 둬!']},
+    // 4층 급식실 추가 (3명)
+    {name:'다은 (1-2반)',y:13.5,x:-8.0,z:30.2,x0:-13,x1:12,z0:25.5,z1:35.5,suit:0x312e81,bag:0xfde047,
+     lines:['우와, 4층 급식실 리모델링해서 진짜 깔끔하고 환하다!','오늘 메뉴 등심 돈까스랑 딸기우유래! 최고야!!']},
+    {name:'승현 (2-2반)',y:13.5,x:2.0,z:32.5,x0:-11,x1:12,z0:25.5,z1:35.5,suit:0x1e40af,bag:0x22c55e,
+     lines:['급식실 창문이 커서 햇빛이 쫙 들어오네!','점심 빨리 먹고 동쪽 계단으로 5층 도서관 구경 가려고!']},
+    {name:'아린 (3-1반)',y:13.5,x:10.0,z:27.5,x0:-10,x1:13,z0:25.5,z1:35.5,suit:0x0f172a,bag:0xf43f5e,
+     lines:['4층 벽 위 LED 조명 덕에 급식이 더 맛있어 보여!','영양사 선생님한테 말 걸어봤어? 엄청 친절하셔.']},
+    // 5층 햇살 도서관 추가 (3명)
+    {name:'예준 (도서부 부장)',y:18.0,x:-9.5,z:28.5,x0:-13,x1:11,z0:25.5,z1:34.0,suit:0x1e3a8a,bag:0x94a3b8,
+     lines:['5층 햇살 도서관에 온 걸 환영해! 창문도 넓고 LED 조명이 밝아서 책 읽기 최고지?','도서관 책장에서 옛날 학교 설계도를 봤는데, 옥상 전력 레버는 비상시에만 쓰는 거래.']},
+    {name:'서아 (2-1반)',y:18.0,x:2.5,z:28.5,x0:-12,x1:11,z0:25.5,z1:34.0,suit:0x312e81,bag:0xf472b6,
+     lines:['5층 도서관 테이블에 스탠드까지 켜져 있으니까 카페 같아!','공책(N키) 꺼내서 여기서 필기 정리하면 집중이 잘 돼.']},
+    {name:'현우 (3-2반)',y:18.0,x:-3.5,z:31.5,x0:-12,x1:10,z0:25.5,z1:34.0,suit:0x0f172a,bag:0x10b981,
+     lines:['5층까지 올라오느라 조금 숨차지만 여기가 학교에서 제일 밝고 좋은 곳이야!','서쪽 계단으로 한 층만 더 올라가면 5층 옥상 꼭대기인데… 빨간 레버는 조심해!']}
+  ];
+
+  extraStudents.forEach((sp,idx)=>{
+    const m=buildHuman({suit:sp.suit,pants:0x27272a,tie:0xdc2626,bag:sp.bag});
+    m.position.set(sp.x,sp.y,sp.z);
+    m.visible=false;
+    scene.add(m);
+    roamingStudents.push({
+      ...sp,mesh:m,tx:sp.x,tz:sp.z,wait:Math.random()*2,spd:1.45+Math.random()*0.65,lineIdx:0,phase:(idx+20)*1.1
+    });
+  });
+})();
+
+// 아침/낮 벽 상단 LED 중심의 깔끔한 실내 조명 제어 (눈부심 완전 제거)
+const _origUpdateRainV4=updateRainAndEnv;
+updateRainAndEnv=function(dt,nowSec){
+  _origUpdateRainV4(dt,nowSec);
+  const isDayNow=(storyStep==='morningHome'||storyStep==='goSchoolMorning'||storyStep==='schoolBreak'||storyStep==='freeTime'||(phase==='cutscene'&&cutT<6.8));
+  const inSchool=isInsideSchool(player.x,player.z);
+  const curFl=player.footY>=17.2?4:(player.footY>=12.8?3:(player.footY>=7.5?2:(player.footY>=3.2?1:0)));
+
+  for(let i=0;i<wallLedBars.length;i++){
+    const wb=wallLedBars[i];
+    wb.stripMat.color.setHex(isDayNow?(wb.floorIdx>=3?0xfff9e6:0xf4faff):0x1f2937);
+  }
+  for(let fl=0;fl<5;fl++){
+    const onNow=isDayNow&&inSchool&&(fl===curFl);
+    for(const item of wallLedFloorLights[fl]){
+      item.light.visible=onNow;
+      if(onNow)item.light.intensity=item.base;
+    }
+  }
+  if(isDayNow&&inSchool){
+    // 기존 천장 광원과 햇빛을 부드럽게 낮춰 벽 LED가 깔끔하게 주조명 역할을 하도록 균형 조정
+    for(let fl=0;fl<floorLights.length;fl++){
+      for(const item of floorLights[fl]){
+        if(item.light.visible)item.light.intensity=0.22;
+      }
+    }
+    ambLight.intensity=curFl>=3?0.52:0.44;
+    moonLight.intensity=0.32;
+  }else if(isDayNow&&!inSchool){
+    ambLight.intensity=1.08;
+    moonLight.intensity=1.12;
+  }
+};
+
+// ================= 2. 최대 5개 저장 슬롯 시스템 (구버전 → 1슬롯 자동 이관) =================
+const SLOT_COUNT=5;
+const SLOT_KEY_PREFIX='ren_backmountain_slot_';
+const SLOT_MIGRATED_KEY='ren_slots_migrated_v4';
+let activeSaveSlot=1;
+let slotModalFromTitle=false;
+
+function getSlotKey(n){return SLOT_KEY_PREFIX+n}
+
+function migrateLegacySaveToSlot1(){
+  try{
+    if(localStorage.getItem(SLOT_MIGRATED_KEY))return;
+    const legacy=localStorage.getItem(SAVE_KEY);
+    if(legacy&&!localStorage.getItem(getSlotKey(1))){
+      localStorage.setItem(getSlotKey(1),legacy);
+    }
+    localStorage.setItem(SLOT_MIGRATED_KEY,'1');
+  }catch(e){}
+}
+
+function readSlotData(n){
+  try{
+    const raw=localStorage.getItem(getSlotKey(n));
+    return raw?JSON.parse(raw):null;
+  }catch(e){return null}
+}
+
+function buildCurrentSavePayload(){
+  const stepLabels={
+    mountain:'1부 · 뒷산 탐사',
+    goHome:'2부 · 밤 골목 귀가',
+    morningHome:`일상 ${dailyDay}일차 · 아침 식사`,
+    goSchoolMorning:`일상 ${dailyDay}일차 · 등교 중`,
+    schoolBreak:`일상 ${dailyDay}일차 · 학교 쉬는 시간`,
+    freeTime:`일상 ${dailyDay}일차 · 하교 자유 시간`,
+    blackoutEscape:'2부 · 학교 정전 탈출',
+    afterBlackoutHome:'3부 · 남은 숙제',
+    watchTvWithDad:'3부 · 아빠와 TV',
+    survival7:`4부 · 시내 생존 ${surv.day}일차`
+  };
+  return {
+    v:4,savedAt:new Date().toLocaleString('ko-KR'),label:stepLabels[storyStep]||storyStep,
+    storyStep,missionAccepted,signRead,signAutoShown,cluesFound,eggsFound,playTime,
+    alleyStage,breakersDone,breakfastEaten,flashlightOn,battery,
+    dailyDay,aptMysteryDone,hikeDone,hikingWithFriends,lunchEaten,
+    player:{x:player.x,z:player.z,footY:player.footY,yaw,pitch},
+    cluesTaken:clues.map(c=>c.taken),
+    eggsTaken:easterEggs.map(e=>e.found),
+    breakersDoneArr:breakers.map(b=>b.done),
+    lootTaken:lootItems.map(l=>l.taken),
+    refGiven:refugeeNpcs.map(r=>r.given),
+    surv:{...surv}
+  };
+}
+
+saveGameState=function(silent,slotNum){
+  const s=clamp(parseInt(slotNum||activeSaveSlot)||1,1,SLOT_COUNT);
+  try{
+    const data=buildCurrentSavePayload();
+    localStorage.setItem(getSlotKey(s),JSON.stringify(data));
+    activeSaveSlot=s;
+    refreshSaveUI();
+    if(!silent){
+      $('saveStatus').textContent=`✅ 슬롯 0${s}에 저장 완료! (${data.label})`;
+      playTone(580,940,0.16,'triangle',0.12);
+    }
+    return true;
+  }catch(e){
+    if(!silent)$('saveStatus').textContent='❌ 저장 실패 (브라우저 저장소 제한)';
+    return false;
+  }
+};
+
+loadGameState=function(slotNum){
+  const s=clamp(parseInt(slotNum||activeSaveSlot)||1,1,SLOT_COUNT);
+  const d=readSlotData(s);
+  if(!d){$('saveStatus').textContent=`슬롯 0${s}에 저장된 데이터가 없습니다.`;return false}
+  try{
+    resetGame(false);
+    activeSaveSlot=s;
+    storyStep=d.storyStep||'mountain';
+    missionAccepted=!!d.missionAccepted;
+    signRead=!!d.signRead;signAutoShown=!!d.signAutoShown;
+    cluesFound=d.cluesFound||0;eggsFound=d.eggsFound||0;playTime=d.playTime||0;
+    alleyStage=d.alleyStage||0;breakersDone=d.breakersDone||0;breakfastEaten=!!d.breakfastEaten;
+    flashlightOn=d.flashlightOn!==false;battery=d.battery??100;
+    dailyDay=d.dailyDay||1;
+    aptMysteryDone=!!d.aptMysteryDone;
+    hikeDone=!!d.hikeDone;
+    hikingWithFriends=!!d.hikingWithFriends;
+    lunchEaten=!!d.lunchEaten;
+
+    clues.forEach((c,i)=>{c.taken=!!(d.cluesTaken&&d.cluesTaken[i]);c.mesh.visible=!c.taken;c.beam.visible=!c.taken});
+    easterEggs.forEach((e,i)=>{e.found=!!(d.eggsTaken&&d.eggsTaken[i]);e.mesh.visible=!e.found;e.halo.visible=!e.found});
+    breakers.forEach((b,i)=>{
+      b.done=!!(d.breakersDoneArr&&d.breakersDoneArr[i]);
+      b.grp.visible=(storyStep==='blackoutEscape');
+      b.led.material.color.setHex(b.done?0x22c55e:0xff2222);
+      b.lever.rotation.x=b.done?0.5:-0.5;
+      b.beam.visible=!b.done;
+    });
+    lootItems.forEach((l,i)=>{l.taken=!!(d.lootTaken&&d.lootTaken[i])});
+    refugeeNpcs.forEach((r,i)=>{r.given=!!(d.refGiven&&d.refGiven[i])});
+    if(d.surv)Object.assign(surv,d.surv);
+
+    if(missionAccepted||storyStep!=='mountain'){
+      const i1=colliders.indexOf(doorBlocker);if(i1>=0)colliders.splice(i1,1);
+    }
+    if(storyStep!=='mountain'){
+      const i2=colliders.indexOf(alleyBlocker);if(i2>=0)colliders.splice(i2,1);
+    }
+
+    if(storyStep==='morningHome'||storyStep==='goSchoolMorning'||storyStep==='schoolBreak'||storyStep==='freeTime'){
+      setDayTheme(true);
+      if(homeLight)homeLight.intensity=2.6;
+      momNpc.visible=true;
+      breakfastGroup.visible=(storyStep==='morningHome'&&!breakfastEaten);
+      classmatesGroup.visible=true;
+      torchGroup.visible=false;flashlightOn=false;
+      flashSpot.intensity=0;flashFill.intensity=0;
+    }else if(storyStep==='blackoutEscape'){
+      startBlackoutEscape();
+      breakers.forEach((b,i)=>{
+        b.done=!!(d.breakersDoneArr&&d.breakersDoneArr[i]);
+        b.led.material.color.setHex(b.done?0x22c55e:0xff2222);
+        b.lever.rotation.x=b.done?0.5:-0.5;
+        b.beam.visible=!b.done;
+      });
+      breakersDone=d.breakersDone||0;
+      if(breakersDone>=3){shutterMesh.visible=false;const idx=colliders.indexOf(doorBlocker);if(idx>=0)colliders.splice(idx,1)}
+    }else if(storyStep==='afterBlackoutHome'||storyStep==='watchTvWithDad'){
+      startAfterBlackoutHome();
+      storyStep=d.storyStep;
+    }else if(storyStep==='survival7'){
+      startSurvivalMode(true);
+    }
+
+    if(d.player){
+      player.x=d.player.x;player.z=d.player.z;player.footY=d.player.footY||0;
+      player.y=player.footY+1.72;player.vy=0;player.grounded=true;
+      yaw=d.player.yaw||0;pitch=d.player.pitch||0;
+    }
+    $('saveSlotModal').classList.add('hide');
+    $('pauseModal').classList.add('hide');
+    $('titleModal').classList.add('hide');
+    $('survHud').classList.toggle('hide',storyStep!=='survival7');
+    $('tbAtk').classList.toggle('hide',!(isMobile&&storyStep==='survival7'));
+    updateWeaponVisual();
+    showSub(`📂 [슬롯 0${s}] 불러오기 완료! (${d.label||''})`,3.5);
+    return true;
+  }catch(e){
+    $('saveStatus').textContent='❌ 불러오기 오류';
+    return false;
+  }
+};
+
+function openSaveSlotModal(fromTitle){
+  migrateLegacySaveToSlot1();
+  slotModalFromTitle=!!fromTitle;
+  $('slotConfirmBar').classList.add('hide');
+  $('slotModalTitle').textContent=fromTitle?'📂 저장 슬롯 불러오기 (1 ~ 5)':'💾 저장 슬롯 선택 (저장 · 덮어쓰기 · 불러오기)';
+  $('slotModalSub').textContent=fromTitle
+    ?'불러올 슬롯을 선택하세요. (기존 구버전 저장 기록은 슬롯 01에 보관되어 있습니다)'
+    :'빈 슬롯에는 바로 저장되고, 기록이 있는 슬롯에는 덮어쓰기 또는 불러오기가 가능합니다.';
+  renderSaveSlots();
+  $('saveSlotModal').classList.remove('hide');
+}
+
+function renderSaveSlots(){
+  const list=$('slotList');
+  list.innerHTML='';
+  for(let i=1;i<=SLOT_COUNT;i++){
+    const d=readSlotData(i);
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(15,23,42,0.88);border:1.5px solid '+(i===activeSaveSlot?'#facc15':'rgba(148,163,184,0.28)')+';border-radius:11px;padding:10px 12px';
+
+    const info=document.createElement('div');
+    info.style.flex='1';
+    info.innerHTML=`<div style="font-size:14px;font-weight:900;color:#fde047">슬롯 0${i}${i===activeSaveSlot?' <span style="font-size:11px;color:#86efac">(최근 사용)</span>':''}</div>`
+      +(d
+        ?`<div style="font-size:12.5px;color:#f1f5f9;margin-top:2px;font-weight:700">${d.label||'저장된 기록'}</div><div style="font-size:11px;color:#94a3b8">${d.savedAt||''}</div>`
+        :`<div style="font-size:12.5px;color:#64748b;margin-top:2px">비어 있는 슬롯</div>`);
+
+    const btns=document.createElement('div');
+    btns.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
+
+    if(!slotModalFromTitle){
+      const bSave=document.createElement('button');
+      bSave.className='btn '+(d?'gold':'red');
+      bSave.style.cssText='padding:7px 11px;font-size:12.5px';
+      bSave.textContent=d?`💾 슬롯 0${i}에 덮어쓰기`:'💾 저장하기';
+      bSave.onclick=()=>{
+        if(d){
+          const bar=$('slotConfirmBar');
+          bar.classList.remove('hide');
+          bar.innerHTML=`<b>⚠️ 슬롯 0${i} (${d.label})에 현재 진행 상황을 덮어쓸까요?</b><div class="row" style="margin-top:8px"><button class="btn red" id="btnDoOverwrite" style="padding:6px 14px;font-size:13px">✅ 슬롯 0${i} 덮어쓰기</button><button class="btn" id="btnCancelOverwrite" style="padding:6px 14px;font-size:13px">취소</button></div>`;
+          $('btnDoOverwrite').onclick=()=>{
+            saveGameState(false,i);
+            bar.classList.add('hide');
+            renderSaveSlots();
+          };
+          $('btnCancelOverwrite').onclick=()=>bar.classList.add('hide');
+        }else{
+          saveGameState(false,i);
+          renderSaveSlots();
+        }
+      };
+      btns.appendChild(bSave);
+    }
+
+    if(d){
+      const bLoad=document.createElement('button');
+      bLoad.className='btn';
+      bLoad.style.cssText='padding:7px 11px;font-size:12.5px;border-color:#38bdf8;color:#e0f2fe';
+      bLoad.textContent='📂 불러오기';
+      bLoad.onclick=()=>loadGameState(i);
+      btns.appendChild(bLoad);
+
+      const bDel=document.createElement('button');
+      bDel.className='btn';
+      bDel.style.cssText='padding:7px 9px;font-size:12px;color:#fca5a5';
+      bDel.textContent='🗑️';
+      bDel.title=`슬롯 0${i} 삭제`;
+      bDel.onclick=()=>{
+        const bar=$('slotConfirmBar');
+        bar.classList.remove('hide');
+        bar.innerHTML=`<b>🗑️ 슬롯 0${i} 저장 기록을 삭제할까요?</b><div class="row" style="margin-top:8px"><button class="btn red" id="btnDoDelSlot" style="padding:6px 14px;font-size:13px">삭제 확인</button><button class="btn" id="btnCancelDelSlot" style="padding:6px 14px;font-size:13px">취소</button></div>`;
+        $('btnDoDelSlot').onclick=()=>{
+          localStorage.removeItem(getSlotKey(i));
+          bar.classList.add('hide');
+          refreshSaveUI();
+          renderSaveSlots();
+        };
+        $('btnCancelDelSlot').onclick=()=>bar.classList.add('hide');
+      };
+      btns.appendChild(bDel);
+    }
+
+    row.append(info,btns);
+    list.appendChild(row);
+  }
+}
+
+refreshSaveUI=function(){
+  migrateLegacySaveToSlot1();
+  let count=0,latest=null;
+  for(let i=1;i<=SLOT_COUNT;i++){
+    const d=readSlotData(i);
+    if(d){count++;if(!latest)latest={slot:i,data:d}}
+  }
+  if(count>0){
+    $('btnLoadTitle').classList.remove('hide');
+    $('btnLoadTitle').textContent=`📂 이어하기 (슬롯 ${count}/5)`;
+    $('saveInfoTitle').textContent=`💾 저장 슬롯 ${count}개 보유 · 슬롯 0${latest.slot}: ${latest.data.label} (${latest.data.savedAt})`;
+  }else{
+    $('btnLoadTitle').classList.add('hide');
+    $('saveInfoTitle').textContent='';
+  }
+};
+
+$('btnLoadTitle').onclick=()=>openSaveSlotModal(true);
+$('btnSavePause').onclick=()=>openSaveSlotModal(false);
+$('btnLoadPause').onclick=()=>openSaveSlotModal(false);
+$('btnSlotClose').onclick=()=>$('saveSlotModal').classList.add('hide');
+
+migrateLegacySaveToSlot1();
+refreshSaveUI();
+
+// =========================================================================
+// 📚🪑💰 v5.0 확장: 점프 보강 · 도서관 책 3권 · 의자 앉기 · 매달 용돈/심부름 · 24시 편의점
+// =========================================================================
+window.jumpQueued=false;
+window.sittingSeat=null;
+let standBackPos={x:0,y:0,z:0};
+
+tryJump=function(){
+  if(phase!=='play')return;
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  window.jumpQueued=true;
+};
+window.standUpFromSeat=function(){
+  if(!window.sittingSeat)return;
+  player.x=standBackPos.x;
+  player.z=standBackPos.z;
+  player.footY=standBackPos.y;
+  player.y=player.footY+1.72;
+  player.vy=0;player.grounded=true;
+  window.sittingSeat=null;
+  playTone(300,460,0.08,'triangle',0.08);
+  showSub('🪑 의자에서 일어났습니다.',1.6);
+};
+
+// Space 키 포커스 충돌 방지 + I 키 간식가방
+addEventListener('keydown',e=>{
+  if(phase==='play'&&(e.code==='Space'||e.key===' ')){
+    if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+    e.preventDefault();
+    tryJump();
+  }
+  if(phase==='play'&&e.code==='KeyI'){
+    openSnackBagModal();
+  }
+},true);
+
+// ================= 1. 경제 · 월 용돈 · 심부름 · 편의점 데이터 =================
+let playerMoney=10000;
+let lastAllowanceMonth=0;
+let activeErrand=null; // {id, title, step, reward}
+let libJobDoneDay=0;
+let snackBag={};
+
+const STORE_ITEMS=[
+  {id:'chips',name:'🍪 허니 감자칩',price:1500,kind:'food',desc:'바삭달콤한 인기 감자칩!',sfx:[440,200]},
+  {id:'wafer',name:'🍫 초코 웨이퍼',price:1200,kind:'food',desc:'달달한 초콜릿이 가득한 과자',sfx:[480,240]},
+  {id:'juice',name:'🧃 오렌지 주스',price:1800,kind:'water',desc:'상큼하고 시원한 100% 주스',sfx:[560,780]},
+  {id:'milk',name:'🍓 딸기 우유',price:1500,kind:'water',desc:'학교 끝나고 마시면 최고인 딸기우유',sfx:[520,720]},
+  {id:'ramen',name:'🍜 매콤 컵라면',price:2200,kind:'food',desc:'편의점 파라솔에서 먹으면 꿀맛!',sfx:[360,520]},
+  {id:'ice',name:'🍦 바닐라 아이스크림',price:2000,kind:'food',desc:'시원하고 부드러운 콘 아이스크림',sfx:[600,820]}
+];
+
+function getCurrentMonth(){
+  return Math.floor((dailyDay-1)/3)+1;
+}
+
+function fmtWon(n){
+  return (Math.max(0,Math.floor(n||0))).toLocaleString('ko-KR')+'원';
+}
+
+// ================= 2. 5층 도서관 책 3권 데이터 & 3D 배치 =================
+const LIBRARY_BOOKS=[
+  {
+    id:'ren_guide',title:'⏳ 렌 모래시계 공략집',x:-10.5,y:18.84,z:28.4,col:0xf59e0b,
+    pages:[
+      '<b>[1장 · 기동력과 무빙의 핵심]</b><br><br>• <b>자동 버니합:</b> W키와 A/D키를 함께 누르면 착지 즉시 연속 점프하며 속도가 유지됩니다.<br>• <b>근접 무기(3번) 2단 점프:</b> 근접 무기를 들면 이동 속도가 빨라지고 공중에서 이단 점프로 고지대를 선점할 수 있습니다.<br>• <b>빠른 근접(E):</b> 총알이 떨어졌을 때 E키로 즉시 마무리하세요!',
+      '<b>[2장 · 무기별 우클릭 특수 스킬]</b><br><br>• <b>카타나 · 쌍날검:</b> 우클릭 반사로 날아오는 탄환을 적에게 그대로 되돌려 보냅니다.<br>• <b>만년서리 &amp; 고드름 투척기:</b> 빙결 파동과 가시 함정으로 적의 무빙을 묶은 뒤 처치하세요.<br>• <b>워퍼 &amp; 점프패드:</b> 유틸리티로 시야를 흔들고 뒤를 잡는 심리전이 상위 티어의 핵심입니다.',
+      '<b>[3장 · 랭크전(시즌 2: 크로노스) 팁]</b><br><br>• 상대가 엄폐물 뒤에서 피킹할 때는 수류탄·C4 포물선 파워 차징(우클릭)으로 끌어내세요.<br>• 무기 숙련도 100킬(골드) → 777킬(다이아) → 5,000킬(다크매터) 랩핑까지 도전해 보세요!'
+    ],
+    note:'[독서 메모] 렌 모래시계 공략집: 3번 근접 2단 점프 + 우클릭 특수기 + 자동 버니합이 핵심!'
+  },
+  {
+    id:'js_all',title:'💻 자바 스크립트의 모든 것',x:-2.5,y:18.84,z:28.4,col:0x2563eb,
+    pages:[
+      '<b>[1장 · 변수와 자료형]</b><br><br>• <b>let:</b> 값이 바뀔 수 있는 변수 (예: <code>let score = 0;</code>)<br>• <b>const:</b> 다시 대입하지 않는 상수 (예: <code>const MAX_HP = 100;</code>)<br>• 숫자, 문자열(<code>"안녕"</code>), 불리언(<code>true/false</code>), 배열(<code>[]</code>), 객체(<code>{}</code>)로 게임의 모든 상태를 표현합니다.',
+      '<b>[2장 · 조건문, 반복문, 함수]</b><br><br>• <b>if / else:</b> 체력이 0 이하인지, 열쇠를 가졌는지 판단합니다.<br>• <b>for 반복문:</b> 맵의 모든 적·총알·학생 NPC를 한 프레임씩 업데이트할 때 사용합니다.<br>• <b>함수(function):</b> 점프하기, 저장하기 같은 동작을 묶어 재사용합니다.',
+      '<b>[3장 · 웹 게임 루프의 비밀]</b><br><br>• 브라우저 게임은 <code>requestAnimationFrame(loop)</code>로 초당 60번 화면을 새로 그립니다.<br>• 매 프레임마다 <b>① 입력 받기 → ② 위치/물리 계산(dt) → ③ 화면 그리기(render)</b> 3단계를 반복하면 살아 움직이는 2D/3D 게임이 완성됩니다!'
+    ],
+    note:'[독서 메모] 자바스크립트: let/const, 함수, requestAnimationFrame 3단계(입력→계산→렌더)로 게임을 만든다!'
+  },
+  {
+    id:'linear_eq',title:'📐 일차 방정식과 그 해',x:5.5,y:18.84,z:28.4,col:0x10b981,
+    pages:[
+      '<b>[1장 · 일차 방정식이란?]</b><br><br>• 미지수 $x$의 최고 차수가 1인 방정식을 <b>일차 방정식</b>이라고 합니다.<br>• 기본 형태: <b>ax + b = 0</b> (단, a ≠ 0)<br>• 방정식을 참이 되게 하는 미지수 $x$의 값을 그 방정식의 <b>해(근)</b>라고 부릅니다.',
+      '<b>[2장 · 이항과 풀이 3단계]</b><br><br>• 등호(=)를 넘어 항을 옮길 때는 <b>부호가 반대로</b> 바뀝니다(이항).<br>• <b>예제:</b> 3x + 7 = 22<br>&nbsp;&nbsp;① +7을 우변으로 이항 → 3x = 22 - 7<br>&nbsp;&nbsp;② 동류항 계산 → 3x = 15<br>&nbsp;&nbsp;③ 양변을 3으로 나누기 → <b>x = 5</b>',
+      '<b>[3장 · 실전 연습 문제]</b><br><br>• <b>문제:</b> 5x - 4 = 2x + 11 의 해는?<br>• 풀이: 5x - 2x = 11 + 4 → 3x = 15 → <b>x = 5</b><br>• 검산: 좌변 5(5)-4 = 21, 우변 2(5)+11 = 21 로 정확히 일치합니다!'
+    ],
+    note:'[독서 메모] 일차 방정식 ax+b=0: 이항할 때 부호 반전, 양변을 a로 나누어 해 x를 구한다.'
+  }
+];
+
+// ================= 3. 앉을 수 있는 의자/벤치 목록 =================
+const SITTABLE_SEATS=[];
+
+(function buildBooksSeatsAndUI(){
+  // HUD에 소지금 & 간식가방 버튼 추가
+  const topR=$('topRight');
+  if(topR&&!$('moneyHudBtn')){
+    const mBtn=document.createElement('button');
+    mBtn.id='moneyHudBtn';
+    mBtn.className='hudBtn';
+    mBtn.style.borderColor='#4ade80';
+    mBtn.style.color='#86efac';
+    mBtn.textContent='💰 10,000원 · 🎒 간식(I)';
+    mBtn.onclick=()=>{if(phase==='play')openSnackBagModal()};
+    topR.prepend(mBtn);
+  }
+
+  // 책 읽기 / 편의점 / 간식가방 전용 모달 동적 생성
+  if(!$('bookModal')){
+    const bm=document.createElement('div');
+    bm.id='bookModal';bm.className='modal hide';
+    bm.innerHTML=`<div class="card" style="max-width:560px;text-align:left">
+      <h2 id="bookModalTitle" style="text-align:center">📖 도서관 책 읽기</h2>
+      <div id="bookPageBadge" style="text-align:center;font-size:12px;color:#fde68a;font-weight:800;margin-bottom:8px"></div>
+      <div id="bookModalBody" class="ruleBox warm" style="min-height:175px;font-size:14px;line-height:1.75"></div>
+      <div class="row">
+        <button class="btn" id="btnBookPrev">◀ 이전 페이지</button>
+        <button class="btn" id="btnBookNext">다음 페이지 ▶</button>
+        <button class="btn gold" id="btnBookNote">📓 공책에 필기</button>
+        <button class="btn red" id="btnBookClose">책 덮기</button>
+      </div>
+    </div>`;
+    document.body.appendChild(bm);
+  }
+  if(!$('shopModal')){
+    const sm=document.createElement('div');
+    sm.id='shopModal';sm.className='modal hide';
+    sm.innerHTML=`<div class="card" style="max-width:560px;text-align:left">
+      <h2 id="shopTitle" style="text-align:center">🏪 24시 뒷산 편의점</h2>
+      <div id="shopWallet" style="text-align:center;font-size:15px;font-weight:900;color:#86efac;margin-bottom:10px"></div>
+      <div id="shopList" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div class="row"><button class="btn red" id="btnShopClose">닫기</button></div>
+    </div>`;
+    document.body.appendChild(sm);
+  }
+
+  // 5층 도서관 테이블 위에 3D 책 3권 배치
+  LIBRARY_BOOKS.forEach(bk=>{
+    const grp=new THREE.Group();
+    grp.position.set(bk.x,bk.y,bk.z);
+    const cover=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.08,0.56),new THREE.MeshPhongMaterial({color:bk.col,shininess:28}));
+    const pages=new THREE.Mesh(new THREE.BoxGeometry(0.39,0.065,0.52),new THREE.MeshBasicMaterial({color:0xfefce8}));
+    pages.position.x=0.02;
+    const halo=new THREE.Mesh(new THREE.RingGeometry(0.28,0.36,16).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:bk.col,transparent:true,opacity:0.6,side:THREE.DoubleSide}));
+    halo.position.y=-0.03;
+    grp.add(cover,pages,halo);
+    scene.add(grp);
+    bk.mesh=grp;
+    addSignPlate(bk.title,bk.x,bk.y+0.55,bk.z,0,'#0f172a','#fef08a',2.3,0.42);
+  });
+
+  // 1-1 교실 내 자리 의자 & 4층 급식실 벤치 추가 + 전체 의자 등록
+  const benchM=new THREE.MeshPhongMaterial({color:0x60a5fa,shininess:12});
+  const classChair=new THREE.Mesh(new THREE.BoxGeometry(0.48,0.46,0.48),benchM);
+  classChair.position.set(-5.0,0.23,31.65);scene.add(classChair);
+  SITTABLE_SEATS.push({name:'1-1 교실 내 의자',x:-5.0,y:0,z:31.65,lookYaw:Math.PI,eyeH:1.22});
+
+  // 4층 급식실 벤치 6개
+  [27.5,30.8,34.0].forEach(tz=>{
+    [-5,6].forEach(bx=>{
+      const b=new THREE.Mesh(new THREE.BoxGeometry(4.8,0.44,0.42),benchM);
+      b.position.set(bx,13.72,tz-0.95);scene.add(b);
+      SITTABLE_SEATS.push({name:'4층 급식실 의자',x:bx,y:13.5,z:tz-0.95,lookYaw:Math.PI,eyeH:1.22});
+    });
+  });
+
+  // 5층 햇살 도서관 열람 의자 12개
+  [-10,-2,6].forEach(dx=>{
+    [-1.1,1.1].forEach(cx=>{
+      SITTABLE_SEATS.push({name:'5층 도서관 열람 의자',x:dx+cx,y:18.0,z:27.2,lookYaw:Math.PI,eyeH:1.24});
+      SITTABLE_SEATS.push({name:'5층 도서관 열람 의자',x:dx+cx,y:18.0,z:29.6,lookYaw:0,eyeH:1.24});
+    });
+  });
+
+  // 우리 집 소파 & 내 방 책상 의자
+  const deskChair=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.48,0.5),new THREE.MeshPhongMaterial({color:0x334155}));
+  deskChair.position.set(127.6,0.3,4.2);scene.add(deskChair);
+  SITTABLE_SEATS.push({name:'거실 소파',x:118.2,y:0.06,z:12.55,lookYaw:0,eyeH:1.18});
+  SITTABLE_SEATS.push({name:'내 방 책상 의자',x:127.6,y:0.06,z:4.2,lookYaw:-Math.PI/2,eyeH:1.22});
+
+  // 편의점 파라솔 의자 · 소공원 벤치 · 버스 정류장 벤치
+  [-28,-22].forEach(px=>{
+    const st=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.24,0.46,10),new THREE.MeshPhongMaterial({color:0xf8fafc}));
+    st.position.set(px,0.23,61.55);scene.add(st);
+    SITTABLE_SEATS.push({name:'편의점 파라솔 의자',x:px,y:0,z:61.55,lookYaw:Math.PI,eyeH:1.2});
+  });
+  [-22,-14,-6].forEach(bx=>SITTABLE_SEATS.push({name:'소공원 벤치',x:bx,y:0,z:86.7,lookYaw:0,eyeH:1.18}));
+  SITTABLE_SEATS.push({name:'버스 정류장 벤치',x:-55.7,y:0,z:0,lookYaw:-Math.PI/2,eyeH:1.2});
+
+  // 5층 도서관 사서 데스크 안내판 (알바 심부름용)
+  addSignPlate('📚 사서 데스크 (책 정리 알바 +3,500원)',-12.5,19.7,25.5,0,'#1e3a8a','#fde68a',3.4,0.62);
+})();
+
+// ================= 4. 책 읽기 모달 로직 =================
+let curBook=null,curBookPage=0;
+function openBookModal(bk){
+  curBook=bk;curBookPage=0;
+  phase='npc';
+  if(document.pointerLockElement)document.exitPointerLock();
+  $('prompt').classList.add('hide');
+  renderBookPage();
+  $('bookModal').classList.remove('hide');
+}
+function renderBookPage(){
+  if(!curBook)return;
+  $('bookModalTitle').textContent=curBook.title;
+  $('bookPageBadge').textContent=`페이지 ${curBookPage+1} / ${curBook.pages.length}`;
+  $('bookModalBody').innerHTML=curBook.pages[curBookPage];
+  $('btnBookPrev').disabled=(curBookPage<=0);
+  $('btnBookNext').disabled=(curBookPage>=curBook.pages.length-1);
+}
+$('btnBookPrev').onclick=()=>{if(curBookPage>0){curBookPage--;renderBookPage();playTone(420,520,0.06,'triangle',0.08)}};
+$('btnBookNext').onclick=()=>{if(curBook&&curBookPage<curBook.pages.length-1){curBookPage++;renderBookPage();playTone(520,640,0.06,'triangle',0.08)}};
+$('btnBookNote').onclick=()=>{
+  if(!curBook)return;
+  const old=localStorage.getItem(NOTE_KEY)||'';
+  if(!old.includes(curBook.note)){
+    localStorage.setItem(NOTE_KEY,(old?old+'\n':'')+curBook.note);
+  }
+  playTone(620,960,0.16,'triangle',0.12);
+  showSub('📓 책의 핵심 내용을 공책에 필기했습니다!',2.6);
+};
+$('btnBookClose').onclick=()=>{
+  $('bookModal').classList.add('hide');
+  phase='play';
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  if(!isMobile)renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();
+};
+
+// ================= 5. 24시 편의점 쇼핑 & 간식 가방 로직 =================
+function openConvenienceStore(){
+  phase='npc';
+  if(document.pointerLockElement)document.exitPointerLock();
+  $('prompt').classList.add('hide');
+  $('shopTitle').textContent='🏪 24시 뒷산 편의점 — 과자 · 주스 판매대';
+  renderStoreList();
+  $('shopModal').classList.remove('hide');
+}
+function renderStoreList(){
+  $('shopWallet').textContent=`💰 내 소지금: ${fmtWon(playerMoney)}`;
+  const list=$('shopList');list.innerHTML='';
+  STORE_ITEMS.forEach(item=>{
+    const owned=snackBag[item.id]||0;
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(15,23,42,0.88);border:1px solid rgba(148,163,184,0.28);border-radius:10px;padding:9px 12px';
+    row.innerHTML=`<div><div style="font-weight:900;color:#fef08a;font-size:14px">${item.name} <span style="font-size:11.5px;color:#93c5fd">(보유 ${owned}개)</span></div><div style="font-size:12px;color:#cbd5e1">${item.desc}</div></div>`;
+    const btn=document.createElement('button');
+    btn.className='btn '+(playerMoney>=item.price?'gold':'');
+    btn.style.cssText='padding:7px 12px;font-size:12.5px;white-space:nowrap';
+    btn.textContent=`🛒 ${fmtWon(item.price)} 구매`;
+    btn.onclick=()=>{
+      if(playerMoney<item.price){
+        playTone(180,100,0.16,'sawtooth',0.14);
+        showSub('💰 돈이 부족해요! 엄마 용돈이나 동네 심부름으로 돈을 벌어보세요.',3.0);
+        return;
+      }
+      playerMoney-=item.price;
+      snackBag[item.id]=(snackBag[item.id]||0)+1;
+      playTone(620,1040,0.14,'triangle',0.13);
+      renderStoreList();
+      updateMoneyHud();
+    };
+    row.appendChild(btn);
+    list.appendChild(row);
+  });
+}
+
+function openSnackBagModal(){
+  phase='npc';
+  if(document.pointerLockElement)document.exitPointerLock();
+  $('prompt').classList.add('hide');
+  $('shopTitle').textContent='🎒 내 지갑 & 간식 가방';
+  renderSnackBag();
+  $('shopModal').classList.remove('hide');
+}
+function renderSnackBag(){
+  const errTxt=activeErrand?`<br><span style="color:#fde047;font-size:12.5px">📌 진행 중 심부름: ${activeErrand.title}</span>`:'';
+  $('shopWallet').innerHTML=`💰 소지금: ${fmtWon(playerMoney)} · 📅 ${getCurrentMonth()}개월차 (${dailyDay}일차)${errTxt}`;
+  const list=$('shopList');list.innerHTML='';
+  let any=false;
+  STORE_ITEMS.forEach(item=>{
+    const cnt=snackBag[item.id]||0;
+    if(cnt<=0)return;
+    any=true;
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(15,23,42,0.88);border:1px solid rgba(148,163,184,0.28);border-radius:10px;padding:9px 12px';
+    row.innerHTML=`<div><div style="font-weight:900;color:#fef08a;font-size:14px">${item.name} × ${cnt}</div><div style="font-size:12px;color:#cbd5e1">${item.desc}</div></div>`;
+    const btn=document.createElement('button');
+    btn.className='btn gold';
+    btn.style.cssText='padding:7px 12px;font-size:12.5px';
+    btn.textContent=item.kind==='water'?'🥤 마시기':'😋 먹기';
+    btn.onclick=()=>{
+      snackBag[item.id]--;
+      playTone(item.sfx[0],item.sfx[1],0.14,'triangle',0.15);
+      if(storyStep==='survival7'){
+        if(item.kind==='water')surv.thirst=Math.min(100,surv.thirst+35);
+        else surv.hunger=Math.min(100,surv.hunger+35);
+        updateSurvHUD();
+      }
+      showSub(`${item.name}을(를) 맛있게 먹었다! 기분이 좋아졌다~`,2.6);
+      renderSnackBag();
+      updateMoneyHud();
+    };
+    row.appendChild(btn);
+    list.appendChild(row);
+  });
+  if(!any){
+    list.innerHTML='<div class="ruleBox white" style="text-align:center">가방에 간식이 없습니다.<br>남쪽 상가 거리 <b>🏪 24시 뒷산 편의점</b>에서 과자나 주스를 사 보세요!</div>';
+  }
+}
+$('btnShopClose').onclick=()=>{
+  $('shopModal').classList.add('hide');
+  phase='play';
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  if(!isMobile)renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();
+};
+
+function updateMoneyHud(){
+  const btn=$('moneyHudBtn');
+  if(btn)btn.textContent=`💰 ${fmtWon(playerMoney)} · 🎒 간식(I)`;
+}
+
+// ================= 6. 엄마 용돈 / 동네 심부름 / 의자 / 책 상호작용 통합 =================
+function openMomMoneyAndErrandModal(){
+  const curMonth=getCurrentMonth();
+  const canAllowance=(lastAllowanceMonth<curMonth);
+  const hasMomDone=(activeErrand&&activeErrand.id==='mom_milk'&&activeErrand.step===1);
+  const btns=[];
+  if(canAllowance){
+    btns.push({text:`💵 ${curMonth}개월차 용돈 받기 (+20,000원)`,cls:'gold',onClick:()=>{
+      lastAllowanceMonth=curMonth;
+      playerMoney+=20000;
+      playTone(580,1040,0.22,'triangle',0.16);
+      updateMoneyHud();
+      closeNpcModal();
+      showAlert(`💵 엄마에게 ${curMonth}개월차 월 용돈 20,000원을 받았습니다!`,4.0);
+    }});
+  }
+  if(hasMomDone){
+    btns.push({text:'🥛 사온 우유 드리기 (+5,000원)',cls:'gold',onClick:()=>{
+      activeErrand=null;
+      playerMoney+=5000;
+      playTone(620,1120,0.22,'triangle',0.16);
+      updateMoneyHud();
+      closeNpcModal();
+      showAlert('🎉 엄마 심부름 완료! 심부름 값 5,000원을 받았습니다!',4.0);
+    }});
+  }else if(!activeErrand){
+    btns.push({text:'🛍️ 엄마 심부름 받기 (+5,000원)',cls:'red',onClick:()=>{
+      activeErrand={id:'mom_milk',title:'편의점에서 엄마 심부름 우유 받아오기',step:0,reward:5000};
+      closeNpcModal();
+      showAlert('🛍️ 엄마 심부름 시작! 남쪽 상가 24시 편의점에서 우유를 받아 엄마에게 가져다드리세요.',4.5);
+    }});
+  }
+  btns.push({text:'대화 닫기',cls:'',onClick:closeNpcModal});
+
+  openNpcModal(
+    '👩 엄마 (우리 집 거실)',
+    `<div class="ruleBox warm"><b>"우리 아들, 학교생활 잘하고 있니? 필요한 거 있으면 얘기하렴!"</b>• 매달 용돈(3일마다 1개월 갱신): <b>${canAllowance?curMonth+'개월차 20,000원 수령 가능!':'이번 달 수령 완료 (다음 달에 다시 받으세요)'}</b><br>• 심부름: 24시 편의점에서 우유를 받아오면 심부름 값 <b>5,000원</b>을 드립니다!</div>`,
+    btns
+  );
+}
+
+const _origTryInteractV5=tryInteract;
+tryInteract=function(){
+  if(phase!=='play')return;
+
+  // 이미 의자에 앉아 있으면 [E]로 일어서기 (단, 도서관 책 앞이면 책 먼저 읽기 가능)
+  if(window.sittingSeat){
+    for(const bk of LIBRARY_BOOKS){
+      if(Math.abs(player.footY-18.0)<1.5&&Math.hypot(player.x-bk.x,player.z-bk.z)<2.4){
+        openBookModal(bk);return;
+      }
+    }
+    window.standUpFromSeat();
+    return;
+  }
+
+  // 1) 5층 도서관 책 3권 읽기
+  if(Math.abs(player.footY-18.0)<1.5){
+    for(const bk of LIBRARY_BOOKS){
+      if(Math.hypot(player.x-bk.x,player.z-bk.z)<2.2){
+        openBookModal(bk);
+        return;
+      }
+    }
+    // 5층 도서관 사서 데스크 책 정리 알바 (+3,500원)
+    if(Math.hypot(player.x+12.5,player.z-25.5)<3.0){
+      if(libJobDoneDay>=dailyDay){
+        showSub('📚 오늘 도서관 책 정리 알바는 이미 마쳤습니다! 내일 다시 해보세요.',2.8);
+      }else{
+        openNpcModal(
+          '📚 5층 도서관 책 정리 알바',
+          '<div class="ruleBox warm"><b>사서 선생님: "어지러진 책 3권을 책장에 깔끔하게 정리해 줄래? 수고비 3,500원 줄게!"</b></div>',
+          [{text:'✨ 책 정리 완료하고 3,500원 받기',cls:'gold',onClick:()=>{
+            libJobDoneDay=dailyDay;
+            playerMoney+=3500;
+            playTone(580,1040,0.2,'triangle',0.15);
+            updateMoneyHud();
+            closeNpcModal();
+            showAlert('💰 도서관 책 정리 완료! 수고비 3,500원을 벌었습니다!',3.8);
+          }},{text:'나중에 할게요',cls:'',onClick:closeNpcModal}]
+        );
+      }
+      return;
+    }
+  }
+
+  // 2) 엄마(용돈 + 심부름) — 아침밥 먹은 이후 일상 시간대
+  if(momNpc&&momNpc.visible&&isInsideHome(player.x,player.z)&&Math.hypot(player.x-118.2,player.z-2.8)<3.3){
+    if(storyStep==='morningHome'&&!breakfastEaten){
+      eatBreakfast();
+      return;
+    }
+    openMomMoneyAndErrandModal();
+    return;
+  }
+
+  // 3) 24시 편의점 알바생 (편의점 쇼핑 + 엄마 우유 심부름 + 영수증 심부름)
+  if((storyStep==='freeTime'||storyStep==='morningHome'||storyStep==='goSchoolMorning'||storyStep==='schoolBreak')&&player.footY<1.5&&Math.hypot(player.x+25.0,player.z-63.2)<3.8){
+    const btns=[{text:'🛒 과자 · 주스 사기 (편의점 열기)',cls:'gold',onClick:()=>{$('npcModal').classList.add('hide');openConvenienceStore()}}];
+    if(activeErrand&&activeErrand.id==='mom_milk'&&activeErrand.step===0){
+      btns.push({text:'🥛 엄마 심부름 우유 챙기기',cls:'red',onClick:()=>{
+        activeErrand.step=1;activeErrand.title='엄마에게 신선한 우유 갖다드리기 (+5,000원)';
+        playTone(580,920,0.16,'triangle',0.14);
+        closeNpcModal();
+        showAlert('🥛 신선한 우유를 챙겼다! 집 거실의 엄마에게 가져다드리세요!',4.2);
+      }});
+    }else if(activeErrand&&activeErrand.id==='store_receipt'&&activeErrand.step===1){
+      btns.push({text:'🧾 영수증 전달 완료 보고 (+4,000원)',cls:'gold',onClick:()=>{
+        activeErrand=null;playerMoney+=4000;
+        playTone(620,1080,0.2,'triangle',0.16);updateMoneyHud();
+        closeNpcModal();
+        showAlert('💰 편의점 심부름 완료! 알바비 4,000원을 받았습니다!',4.0);
+      }});
+    }else if(!activeErrand){
+      btns.push({text:'📦 편의점 심부름 받기 (+4,000원)',cls:'',onClick:()=>{
+        activeErrand={id:'store_receipt',title:'옆 떡볶이 분식집에 영수증 전해주기',step:0,reward:4000};
+        closeNpcModal();
+        showAlert('📦 심부름 시작! 바로 옆 떡볶이 분식집 사장님께 영수증을 전해 주세요.',4.2);
+      }});
+    }
+    btns.push({text:'닫기',cls:'',onClick:closeNpcModal});
+    openNpcModal(
+      '🏪 24시 뒷산 편의점',
+      `<div class="ruleBox warm"><b>"어서 오세요~ 맛있는 과자랑 주스 잔뜩 들어왔어요! 심부름도 도와주면 용돈 드릴게요!"</b>현재 소지금: <b style="color:#86efac">${fmtWon(playerMoney)}</b></div>`,
+      btns
+    );
+    return;
+  }
+
+  // 4) 떡볶이 분식집 사장님 (영수증 전달 / 아파트 배달 심부름)
+  if(player.footY<1.5&&Math.hypot(player.x+8.0,player.z-63.2)<3.8){
+    if(activeErrand&&activeErrand.id==='store_receipt'&&activeErrand.step===0){
+      openNpcModal('🍢 떡볶이 분식집 사장님','<div class="ruleBox warm"><b>"오, 편의점 영수증 고마워 학생! 알바생한테 잘 받았다고 전해줘~"</b></div>',[{text:'🧾 전달 완료! 편의점으로 돌아가기',cls:'gold',onClick:()=>{
+        activeErrand.step=1;activeErrand.title='편의점 알바생에게 보고하고 4,000원 받기';
+        playTone(540,860,0.15,'triangle',0.14);closeNpcModal();
+      }}]);
+      return;
+    }
+    if(activeErrand&&activeErrand.id==='food_delivery'&&activeErrand.step===1){
+      openNpcModal('🍢 떡볶이 분식집 사장님','<div class="ruleBox warm"><b>"휴먼빌 경비실 배달 고생 많았어! 여기 배달비 6,000원 챙겨 가렴!"</b></div>',[{text:'💰 배달비 6,000원 받기',cls:'gold',onClick:()=>{
+        activeErrand=null;playerMoney+=6000;
+        playTone(620,1120,0.22,'triangle',0.16);updateMoneyHud();closeNpcModal();
+        showAlert('💰 분식 배달 심부름 완료! 6,000원을 벌었습니다!',4.0);
+      }}]);
+      return;
+    }
+    if(!activeErrand){
+      openNpcModal('🍢 떡볶이 분식집 사장님','<div class="ruleBox warm"><b>"학생! 휴먼빌 아파트 경비실에 떡볶이 포장 좀 배달해 줄 수 있어? 배달비 6,000원 줄게!"</b></div>',[
+        {text:'🛵 아파트 경비실 배달 심부름 수락 (+6,000원)',cls:'gold',onClick:()=>{
+          activeErrand={id:'food_delivery',title:'휴먼빌 아파트 경비실에 떡볶이 배달하기',step:0,reward:6000};
+          closeNpcModal();
+          showAlert('🛵 배달 시작! 도로 건너 휴먼빌 아파트 경비원 아저씨께 떡볶이를 전해 주세요.',4.5);
+        }},
+        {text:'다음에 도와드릴게요',cls:'',onClick:closeNpcModal}
+      ]);
+      return;
+    }
+  }
+
+  // 5) 휴먼빌 아파트 경비원 (분식 배달 수령)
+  if(activeErrand&&activeErrand.id==='food_delivery'&&activeErrand.step===0&&player.footY<1.5&&Math.hypot(player.x+56.8,player.z-19.0)<3.8){
+    openNpcModal('👮 휴먼빌 아파트 경비원','<div class="ruleBox warm"><b>"오, 따끈한 떡볶이 배달 왔구먼! 고맙네 학생, 분식집 사장님께 잘 받았다고 전해 주게!"</b></div>',[{text:'✅ 배달 완료! 분식집에서 6,000원 받기',cls:'gold',onClick:()=>{
+      activeErrand.step=1;activeErrand.title='분식집 사장님께 배달비 6,000원 받기';
+      playTone(580,940,0.16,'triangle',0.14);closeNpcModal();
+    }}]);
+    return;
+  }
+
+  // 6) 의자·벤치·소파 앉기
+  for(const seat of SITTABLE_SEATS){
+    if(Math.abs(player.footY-seat.y)<1.4&&Math.hypot(player.x-seat.x,player.z-seat.z)<2.1){
+      standBackPos={x:player.x,y:player.footY,z:player.z};
+      window.sittingSeat=seat;
+      yaw=seat.lookYaw;pitch=-0.06;
+      playTone(360,260,0.08,'triangle',0.08);
+      showSub(`🪑 [${seat.name}]에 앉았습니다. (E / Space / 이동키로 일어서기)`,2.6);
+      return;
+    }
+  }
+
+  _origTryInteractV5();
+};
+
+const _origUpdateHUDV5=updateHUD;
+updateHUD=function(){
+  _origUpdateHUDV5();
+  updateMoneyHud();
+  const pEl=$('prompt');
+  let extra='';
+
+  if(window.sittingSeat){
+    for(const bk of LIBRARY_BOOKS){
+      if(Math.abs(player.footY-18.0)<1.5&&Math.hypot(player.x-bk.x,player.z-bk.z)<2.4){
+        extra=`📖 [E] ${bk.title} 꺼내 읽기`;break;
+      }
+    }
+    if(!extra)extra='🪑 [E / Space] 의자에서 일어서기';
+  }else{
+    if(Math.abs(player.footY-18.0)<1.5){
+      for(const bk of LIBRARY_BOOKS){
+        if(Math.hypot(player.x-bk.x,player.z-bk.z)<2.2){extra=`📖 [E] ${bk.title} 꺼내 읽기`;break}
+      }
+      if(!extra&&Math.hypot(player.x+12.5,player.z-25.5)<3.0)extra='📚 [E] 도서관 책 정리 알바 (+3,500원)';
+    }
+    if(!extra&&momNpc&&momNpc.visible&&isInsideHome(player.x,player.z)&&Math.hypot(player.x-118.2,player.z-2.8)<3.3){
+      if(!(storyStep==='morningHome'&&!breakfastEaten))extra='👩 [E] 엄마와 대화 (월 용돈 · 심부름)';
+    }
+    if(!extra&&player.footY<1.5&&Math.hypot(player.x+25.0,player.z-63.2)<3.8)extra='🏪 [E] 24시 편의점 (과자·주스 구매 / 심부름)';
+    if(!extra&&player.footY<1.5&&Math.hypot(player.x+8.0,player.z-63.2)<3.8)extra='🍢 [E] 분식집 사장님 (배달 심부름 +6,000원)';
+    if(!extra){
+      for(const seat of SITTABLE_SEATS){
+        if(Math.abs(player.footY-seat.y)<1.4&&Math.hypot(player.x-seat.x,player.z-seat.z)<2.1){
+          extra=`🪑 [E] ${seat.name}에 앉기`;break;
+        }
+      }
+    }
+  }
+  if(extra){pEl.textContent=extra;pEl.classList.remove('hide')}
+};
+
+// 5슬롯 저장/불러오기에 돈·용돈·심부름·간식가방까지 포함
+const _origBuildSaveV5=buildCurrentSavePayload;
+buildCurrentSavePayload=function(){
+  const d=_origBuildSaveV5();
+  d.playerMoney=playerMoney;
+  d.lastAllowanceMonth=lastAllowanceMonth;
+  d.activeErrand=activeErrand;
+  d.libJobDoneDay=libJobDoneDay;
+  d.snackBag={...snackBag};
+  return d;
+};
+const _origLoadSaveV5=loadGameState;
+loadGameState=function(slotNum){
+  const ok=_origLoadSaveV5(slotNum);
+  if(ok){
+    const d=readSlotData(slotNum||activeSaveSlot);
+    if(d){
+      playerMoney=typeof d.playerMoney==='number'?d.playerMoney:10000;
+      lastAllowanceMonth=d.lastAllowanceMonth||0;
+      activeErrand=d.activeErrand||null;
+      libJobDoneDay=d.libJobDoneDay||0;
+      snackBag=d.snackBag?{...d.snackBag}:{};
+      updateMoneyHud();
+    }
+  }
+  return ok;
+};
+
+updateMoneyHud();
+// =========================================================================
+// 🏫🖥️ v6.0 확장: 학교 동쪽 신관(9개 반 증설) · 2013년생 TOP 20 학생(중복 제외)
+//    + 500원 버즈 PC방 (컴퓨터 의자 착석 시 Birds 스튜디오 접속!)
+// =========================================================================
+let pcBangPaidDay=0;
+let pcDoorBlocker=null,pcDoorMesh=null;
+
+(function buildEastWingPcBangAnd2013Students(){
+  const extMat=new THREE.MeshPhongMaterial({color:0x4b453f,shininess:6});
+  const inWallMat=new THREE.MeshPhongMaterial({color:0x8e9990,shininess:6});
+  const floorMat=new THREE.MeshPhongMaterial({color:0x5b626c,shininess:14});
+  const ceilMat=new THREE.MeshPhongMaterial({color:0x363d48,shininess:6});
+  const woodMat=new THREE.MeshPhongMaterial({color:0x6e4a2e,shininess:10});
+  const boardMat=new THREE.MeshPhongMaterial({color:0x1b4332,shininess:6});
+  const ledFrameM=new THREE.MeshPhongMaterial({color:0x1e293b,shininess:35});
+
+  // ================= 1. 학교 동쪽 신관 증축 (x=24~48, z=19.2~37.8 · 1~3층 9개 교실) =================
+  const wingRooms=[
+    ['1-2 교실','1-3 교실','1-4 교실'],
+    ['2-3 교실','2-4 교실','2-5 교실'],
+    ['3-1 교실','3-2 교실','3-3 교실']
+  ];
+
+  // 신관 바닥(1~3층) & 지붕
+  [0,4.5,9.0].forEach(fy=>{
+    surfaces.push({x0:23.8,x1:48.0,z0:19.2,z1:37.8,y:fy});
+    const sl=new THREE.Mesh(new THREE.BoxGeometry(24.2,0.26,18.6),floorMat);
+    sl.position.set(36.0,fy-0.13,28.5);scene.add(sl);
+  });
+  const wRoof=new THREE.Mesh(new THREE.BoxGeometry(24.6,0.34,19.0),ceilMat);
+  wRoof.position.set(36.0,13.65,28.5);scene.add(wRoof);
+
+  // 신관 외벽 (남 z=19.2, 북 z=37.8, 동 x=48.0)
+  addWall(24.2,13.6,0.4,36.0,6.8,19.2,extMat,0,14);
+  addWall(24.2,13.6,0.4,36.0,6.8,37.8,extMat,0,14);
+  addWall(0.4,13.6,18.6,48.0,6.8,28.5,extMat,0,14);
+
+  // 신관 외벽 창문
+  const winM=new THREE.MeshBasicMaterial({color:0x93c5fd,transparent:true,opacity:0.55});
+  for(let fl=0;fl<3;fl++){
+    for(let wx=27;wx<=45;wx+=4.5){
+      const w=new THREE.Mesh(new THREE.PlaneGeometry(3.0,2.0),winM);
+      w.position.set(wx,fl*4.5+2.3,18.95);w.rotation.y=Math.PI;scene.add(w);
+    }
+  }
+
+  // 본관-신관 연결 표지판 & 각 층 3개 교실(총 9개 교실) · 책상 · 칠판 · 벽 LED
+  const deskInstW=new THREE.InstancedMesh(new THREE.BoxGeometry(1.05,0.72,0.62),woodMat,81);
+  const oW=new THREE.Object3D();
+  let dw=0;
+
+  for(let fl=0;fl<3;fl++){
+    const fy=fl*4.5;
+    addSignPlate(`▶ ${fl+1}층 동쪽 신관 (${wingRooms[fl].join(' · ')})`,23.6,fy+3.4,21.5,-Math.PI/2,'#1e3a8a','#fde68a',4.2,0.72);
+    // 교실 칸막이 벽 (x=32, x=40)
+    addWall(0.32,4.5,13.8,32.0,fy+2.25,30.9,inWallMat,fy,fy+4.5);
+    addWall(0.32,4.5,13.8,40.0,fy+2.25,30.9,inWallMat,fy,fy+4.5);
+
+    // 복도-교실 벽 (각 반 중앙에 2.4m 출입문 개방)
+    [24,32,40].forEach((rx,ci)=>{
+      addWall(2.8,4.5,0.3,rx+1.4,fy+2.25,24.0,inWallMat,fy,fy+4.5);
+      addWall(2.8,4.5,0.3,rx+6.6,fy+2.25,24.0,inWallMat,fy,fy+4.5);
+      addSignPlate(wingRooms[fl][ci],rx+4.0,fy+3.35,23.82,Math.PI,'#1e293b','#fde68a',2.4,0.52);
+
+      // 칠판 & 책상 9개(3x3)
+      const cb=new THREE.Mesh(new THREE.BoxGeometry(4.4,1.5,0.12),boardMat);
+      cb.position.set(rx+4.0,fy+2.1,37.45);scene.add(cb);
+      for(let r=0;r<3;r++)for(let c=-1;c<=1;c++){
+        oW.position.set(rx+4.0+c*2.1,fy+0.36,27.2+r*2.8);oW.updateMatrix();
+        deskInstW.setMatrixAt(dw++,oW.matrix);
+      }
+
+      // 신관 복도 & 교실 벽 상단 LED 조명 바
+      const stripMat=new THREE.MeshBasicMaterial({color:0x2b3440});
+      const bar=new THREE.Mesh(new THREE.BoxGeometry(3.2,0.18,0.18),ledFrameM);
+      bar.position.set(rx+4.0,fy+3.28,19.48);
+      const st=new THREE.Mesh(new THREE.BoxGeometry(3.0,0.1,0.05),stripMat);
+      st.position.set(0,-0.02,0.1);bar.add(st);
+      scene.add(bar);
+      if(typeof wallLedBars!=='undefined')wallLedBars.push({stripMat,floorIdx:fl});
+    });
+
+    // 신관 층별 부드러운 LED 광원
+    if(typeof wallLedFloorLights!=='undefined'&&wallLedFloorLights[fl]){
+      [29,37,44].forEach(lx=>{
+        const l=new THREE.PointLight(0xf0f7ff,0.78,22,1.85);
+        l.position.set(lx,fy+3.1,26.5);l.visible=false;scene.add(l);
+        wallLedFloorLights[fl].push({light:l,base:0.78});
+      });
+    }
+  }
+  deskInstW.count=dw;
+  scene.add(deskInstW);
+
+  // ================= 2. 2013년생 남/여 인기 이름 TOP 20 학생 추가 (중복 이름 자동 제외) =================
+  const existingNames=new Set(roamingStudents.map(s=>String(s.name||'').split(' ')[0].trim()));
+
+  const top2013List=[
+    // 남자 TOP 20
+    {n:'서준',g:'m'},{n:'민준',g:'m'},{n:'주원',g:'m'},{n:'예준',g:'m'},{n:'지후',g:'m'},
+    {n:'준서',g:'m'},{n:'도윤',g:'m'},{n:'시우',g:'m'},{n:'준우',g:'m'},{n:'현우',g:'m'},
+    {n:'지호',g:'m'},{n:'지훈',g:'m'},{n:'도현',g:'m'},{n:'건우',g:'m'},{n:'민재',g:'m'},
+    {n:'현준',g:'m'},{n:'선우',g:'m'},{n:'하준',g:'m'},{n:'정우',g:'m'},{n:'우진',g:'m'},
+    // 여자 TOP 20
+    {n:'서연',g:'f'},{n:'서윤',g:'f'},{n:'지우',g:'f'},{n:'서현',g:'f'},{n:'민서',g:'f'},
+    {n:'윤서',g:'f'},{n:'채원',g:'f'},{n:'하윤',g:'f'},{n:'은서',g:'f'},{n:'지아',g:'f'},
+    {n:'지유',g:'f'},{n:'지윤',g:'f'},{n:'소율',g:'f'},{n:'하은',g:'f'},{n:'지민',g:'f'},
+    {n:'예은',g:'f'},{n:'다은',g:'f'},{n:'수아',g:'f'},{n:'예원',g:'f'},{n:'소윤',g:'f'}
+  ];
+
+  // 새 학생들을 배치할 구역 (동쪽 신관 9개 교실 + 신관 복도 + 본관 교실)
+  const spawnZones=[
+    {cls:'1-2반',y:0,x0:25.2,x1:30.8,z0:25.2,z1:35.8},
+    {cls:'1-3반',y:0,x0:33.2,x1:38.8,z0:25.2,z1:35.8},
+    {cls:'1-4반',y:0,x0:41.2,x1:46.8,z0:25.2,z1:35.8},
+    {cls:'1층 신관',y:0,x0:24.8,x1:46.5,z0:20.2,z1:23.0},
+    {cls:'2-3반',y:4.5,x0:25.2,x1:30.8,z0:25.2,z1:35.8},
+    {cls:'2-4반',y:4.5,x0:33.2,x1:38.8,z0:25.2,z1:35.8},
+    {cls:'2-5반',y:4.5,x0:41.2,x1:46.8,z0:25.2,z1:35.8},
+    {cls:'2층 신관',y:4.5,x0:24.8,x1:46.5,z0:20.2,z1:23.0},
+    {cls:'3-1반',y:9.0,x0:25.2,x1:30.8,z0:25.2,z1:35.8},
+    {cls:'3-2반',y:9.0,x0:33.2,x1:38.8,z0:25.2,z1:35.8},
+    {cls:'3-3반',y:9.0,x0:41.2,x1:46.8,z0:25.2,z1:35.8},
+    {cls:'3층 신관',y:9.0,x0:24.8,x1:46.5,z0:20.2,z1:23.0}
+  ];
+
+  const mSuits=[0x1e3a5f,0x1e40af,0x1f2937,0x0f172a,0x1e293b];
+  const fSuits=[0x312e81,0x1e3a5f,0x3730a3,0x4c1d95,0x1e293b];
+  const bagCols=[0xef4444,0x3b82f6,0x10b981,0xf59e0b,0xec4899,0xa855f7,0x06b6d4,0x64748b];
+  const banterPool=[
+    ['어? 너도 우리 학교 다녀? 반가워! 학교 동쪽 신관 넓어져서 너무 좋다!','방과 후에 상가 공영주차장 옆 [버즈 PC방] 갈래? 500원만 내면 Birds 스튜디오 게임 할 수 있대!','5층 도서관에 《렌 모래시계 공략집》 책 봤어? 진짜 꿀팁 많더라!'],
+    ['쉬는 시간에 신관 복도 구경하러 나왔어! 반이 엄청 많아졌네!','나 오늘 엄마한테 용돈 받아서 편의점에서 감자칩이랑 주스 사 먹을 거야!','아까 5층 옥상 갔다 왔는데 이제 계단으로 잘 내려와지더라!'],
+    ['야! 내 이름이 혹시 너랑 똑같아? 우와 신기하다!!','점심시간 되면 4층 급식실에 돈까스 먹으러 뛰어 올라가자!','버즈 PC방 컴퓨터 켜면 바로 Birds 공식 포털로 들어가진대. 대박이지?'],
+    ['공책(N키)에 일차 방정식 정리했어? 5층 도서관 책 보면 엄청 쉬워!','하교하고 휴먼빌 아파트 110동 놀이터에서 놀까, 아니면 PC방 갈까?','학교 벽 위에 LED 조명 새로 달려서 복도가 훨씬 깔끔해졌어!']
+  ];
+
+  let addedIdx=0;
+  top2013List.forEach(item=>{
+    if(existingNames.has(item.n))return; // 중복 이름 제외!
+    existingNames.add(item.n);
+    const z=spawnZones[addedIdx%spawnZones.length];
+    const sx=z.x0+Math.random()*(z.x1-z.x0);
+    const sz=z.z0+Math.random()*(z.z1-z.z0);
+    const suit=item.g==='m'?mSuits[addedIdx%mSuits.length]:fSuits[addedIdx%fSuits.length];
+    const m=buildHuman({suit,pants:0x27272a,tie:0xdc2626,bag:bagCols[addedIdx%bagCols.length]});
+    m.position.set(sx,z.y,sz);
+    m.visible=false;
+    scene.add(m);
+    roamingStudents.push({
+      name:`${item.n} (${z.cls})`,
+      y:z.y,x:sx,z:sz,x0:z.x0,x1:z.x1,z0:z.z0,z1:z.z1,
+      mesh:m,tx:sx,tz:sz,wait:Math.random()*2.5,spd:1.35+Math.random()*0.65,
+      lines:banterPool[addedIdx%banterPool.length],lineIdx:0,phase:(addedIdx+40)*1.17
+    });
+    addedIdx++;
+  });
+
+  // ================= 3. 500원 버즈 PC방 (상가 거리 동쪽: x=39~53, z=63~75) =================
+  const pcWallM=new THREE.MeshPhongMaterial({color:0x111827,shininess:20});
+  const pcFloorM=new THREE.MeshPhongMaterial({color:0x1e293b,shininess:28});
+  const pcDeskM=new THREE.MeshPhongMaterial({color:0x0f172a,shininess:35});
+  const neonBlue=new THREE.MeshBasicMaterial({color:0x38bdf8});
+  const neonPink=new THREE.MeshBasicMaterial({color:0xc084fc});
+
+  // 바닥 & 천장
+  surfaces.push({x0:39,x1:53,z0:63,z1:75,y:0.04});
+  const pFloor=new THREE.Mesh(new THREE.BoxGeometry(14.2,0.12,12.2),pcFloorM);
+  pFloor.position.set(46,0,69);scene.add(pFloor);
+  const pCeil=new THREE.Mesh(new THREE.BoxGeometry(14.6,0.28,12.6),pcWallM);
+  pCeil.position.set(46,4.25,69);scene.add(pCeil);
+
+  // 외벽 (정면 z=63 중앙 3.2m 출입구 개방)
+  addWall(5.4,4.2,0.35,41.7,2.1,63,pcWallM,0,4.5);
+  addWall(5.4,4.2,0.35,50.3,2.1,63,pcWallM,0,4.5);
+  addWall(3.4,1.0,0.35,46.0,3.7,63,pcWallM,false);
+  addWall(14.2,4.2,0.35,46.0,2.1,75,pcWallM,0,4.5);
+  addWall(0.35,4.2,12.2,39.0,2.1,69,pcWallM,0,4.5);
+  addWall(0.35,4.2,12.2,53.0,2.1,69,pcWallM,0,4.5);
+
+  // 간판 & 유리문(500원 결제 전 차단)
+  addSignPlate('🦅 버즈 PC방 · 입장 500원 (Birds 스튜디오)',46,4.6,62.75,Math.PI,'#1e1b4b','#38bdf8',9.6,1.15);
+  pcDoorMesh=new THREE.Mesh(new THREE.BoxGeometry(3.2,3.1,0.14),new THREE.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:0.32}));
+  pcDoorMesh.position.set(46,1.55,63);scene.add(pcDoorMesh);
+  pcDoorBlocker={type:'box',x0:44.3,x1:47.7,z0:62.6,z1:63.4,y0:0,y1:3.5};
+  colliders.push(pcDoorBlocker);
+
+  // PC방 내부 네온 조명 + 천장 LED 스트립
+  const pcLight=new THREE.PointLight(0x818cf8,1.5,18,1.5);
+  pcLight.position.set(46,3.7,69);scene.add(pcLight);
+  [-3.5,3.5].forEach(dx=>{
+    const strip=new THREE.Mesh(new THREE.BoxGeometry(0.18,0.08,10.2),dx<0?neonBlue:neonPink);
+    strip.position.set(46+dx,4.08,69);scene.add(strip);
+  });
+
+  // PC방 카운터 & 사장님
+  addWall(3.4,1.0,1.2,41.2,0.5,65.2,pcDeskM,0,4.5);
+  addSignPlate('💳 요금 카운터 (1일 500원)',41.2,2.1,65.2,Math.PI,'#0f172a','#fde047',2.8,0.5);
+  const pcOwner=buildHuman({suit:0x312e81,pants:0x111827,glasses:true});
+  pcOwner.position.set(41.2,0.04,64.2);scene.add(pcOwner);
+  townNpcs.push({
+    name:'버즈 PC방 사장님',x:41.2,y:0.04,z:64.2,mesh:pcOwner,lineIdx:0,
+    lines:['버즈 PC방에 어서 와! 컴퓨터 의자에 앉아서 [E]를 누르면 바로 Birds 스튜디오에 접속할 수 있어!','렌 모래시계 FPS랑 세계의 지배자 다 깔아놨으니 편하게 놀다 가!']
+  });
+
+  // 게이밍 PC 6대 (2열 x 3석) + 모니터 화면 + RGB 키보드 + 게이밍 의자
+  const monTex=makeTex(256,128,(g,w,h)=>{
+    g.fillStyle='#0b1220';g.fillRect(0,0,w,h);
+    g.strokeStyle='#38bdf8';g.lineWidth=6;g.strokeRect(4,4,w-8,h-8);
+    g.fillStyle='#fde047';g.font='bold 24px sans-serif';g.textAlign='center';
+    g.fillText('🦅 Birds STUDIO',w/2,54);
+    g.fillStyle='#93c5fd';g.font='16px sans-serif';
+    g.fillText('앉아서 [E] 눌러 접속하기',w/2,92);
+  });
+  const monScreenM=new THREE.MeshBasicMaterial({map:monTex});
+  const chairRedM=new THREE.MeshPhongMaterial({color:0xdc2626,shininess:24});
+  const chairBlkM=new THREE.MeshPhongMaterial({color:0x111827,shininess:20});
+
+  [68.4,72.4].forEach((rz,rowIdx)=>{
+    addWall(9.6,0.78,1.1,46.8,0.43,rz,pcDeskM,0,4.5);
+    [43.4,46.8,50.2].forEach((px,colIdx)=>{
+      // 모니터 + 스탠드 + RGB 키보드
+      const mon=new THREE.Mesh(new THREE.BoxGeometry(0.95,0.56,0.07),chairBlkM);
+      mon.position.set(px,1.18,rz+0.25);scene.add(mon);
+      const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.88,0.48),monScreenM);
+      scr.position.set(px,1.18,rz+0.2);scr.rotation.y=Math.PI;scene.add(scr);
+      const kb=new THREE.Mesh(new THREE.BoxGeometry(0.52,0.04,0.18),neonBlue);
+      kb.position.set(px,0.84,rz-0.2);scene.add(kb);
+      // 게이밍 의자
+      const seat=new THREE.Mesh(new THREE.BoxGeometry(0.54,0.48,0.52),chairBlkM);
+      seat.position.set(px,0.28,rz-1.02);scene.add(seat);
+      const back=new THREE.Mesh(new THREE.BoxGeometry(0.52,0.72,0.12),chairRedM);
+      back.position.set(px,0.74,rz-1.26);scene.add(back);
+      SITTABLE_SEATS.push({
+        name:`버즈 PC방 ${rowIdx*3+colIdx+1}번 컴퓨터`,
+        x:px,y:0.04,z:rz-1.02,lookYaw:Math.PI,eyeH:1.22,isPcSeat:true
+      });
+    });
+  });
+
+  // PC방 Birds 스튜디오 모니터 모달 생성
+  if(!$('pcModal')){
+    const pm=document.createElement('div');
+    pm.id='pcModal';pm.className='modal hide';
+    pm.innerHTML=`<div class="card" style="max-width:960px;width:96vw;padding:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <h2 style="margin:0;font-size:18px">🖥️ 버즈 PC방 — Birds STUDIO 공식 포털</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn gold" href="https://koccer95-oss.github.io/birds.games/" target="_blank" rel="noopener noreferrer" style="padding:7px 14px;font-size:13px;text-decoration:none">🦅 새 창으로 크게 열기</a>
+          <button class="btn red" id="btnClosePcModal" style="padding:7px 14px;font-size:13px">전원 끄고 나가기</button>
+        </div>
+      </div>
+      <div style="position:relative;width:100%;height:68vh;border-radius:12px;overflow:hidden;border:2px solid #38bdf8;background:#020617">
+        <iframe id="pcPortalFrame" src="about:blank" style="width:100%;height:100%;border:0" allowfullscreen></iframe>
+      </div>
+    </div>`;
+    document.body.appendChild(pm);
+    $('btnClosePcModal').onclick=()=>{
+      $('pcPortalFrame').src='about:blank';
+      $('pcModal').classList.add('hide');
+      phase='play';
+      if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+      if(!isMobile)renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();
+    };
+  }
+})();
+
+function openPcStudioMonitor(){
+  phase='npc';
+  if(document.pointerLockElement)document.exitPointerLock();
+  $('prompt').classList.add('hide');
+  $('pcPortalFrame').src='https://koccer95-oss.github.io/birds.games/';
+  $('pcModal').classList.remove('hide');
+  playTone(520,880,0.16,'triangle',0.12);
+}
+
+function setPcBangDoorOpen(isOpen){
+  if(pcDoorMesh)pcDoorMesh.visible=!isOpen;
+  const idx=colliders.indexOf(pcDoorBlocker);
+  if(isOpen&&idx>=0)colliders.splice(idx,1);
+  else if(!isOpen&&idx<0&&pcDoorBlocker)colliders.push(pcDoorBlocker);
+}
+
+// 학생 50명+ 부드러운 프레임 유지 최적화 (다른 층·원거리 학생은 애니메이션 스킵)
+const _origUpdateRoamV6=updateRoamingAndTraffic;
+updateRoamingAndTraffic=function(dt,nowSec){
+  _origUpdateRoamV6(dt,nowSec);
+  setPcBangDoorOpen(pcBangPaidDay>=dailyDay);
+};
+
+// PC방 500원 입장 + 컴퓨터 의자 착석 시 Birds 스튜디오 실행 연결
+const _origTryInteractV6=tryInteract;
+tryInteract=function(){
+  if(phase!=='play')return;
+
+  // PC방 게이밍 의자에 앉아 있을 때 [E] -> Birds 스튜디오 접속!
+  if(window.sittingSeat&&window.sittingSeat.isPcSeat){
+    openPcStudioMonitor();
+    return;
+  }
+
+  // PC방 정문 500원 결제 입장
+  if(pcBangPaidDay<dailyDay&&player.footY<1.5&&Math.hypot(player.x-46,player.z-62.2)<3.4){
+    openNpcModal(
+      '🖥️ 버즈 PC방 입장 결제',
+      `<div class="ruleBox warm"><b>입장료 500원</b>을 내면 오늘 하루 동안 PC방에서 <b>Birds 스튜디오</b> 게임을 자유롭게 즐길 수 있습니다!<br>현재 소지금: <b style="color:#86efac">${fmtWon(playerMoney)}</b></div>`,
+      [
+        {text:'💳 500원 내고 입장하기',cls:'gold',onClick:()=>{
+          if(playerMoney<500){
+            playTone(170,95,0.18,'sawtooth',0.15);
+            showSub('💰 돈이 부족해요! (500원 필요) 엄마 용돈이나 심부름으로 돈을 벌어보세요.',3.0);
+            closeNpcModal();
+            return;
+          }
+          playerMoney-=500;
+          pcBangPaidDay=dailyDay;
+          setPcBangDoorOpen(true);
+          updateMoneyHud();
+          playTone(620,1080,0.18,'triangle',0.15);
+          closeNpcModal();
+          showAlert('🦅 버즈 PC방 입장 완료! 마음에 드는 게이밍 의자에 앉아 [E]로 Birds 스튜디오를 켜세요!',4.8);
+        }},
+        {text:'나중에 올게요',cls:'',onClick:closeNpcModal}
+      ]
+    );
+    return;
+  }
+
+  _origTryInteractV6();
+
+  // 방금 PC방 의자에 앉았다면 바로 안내
+  if(window.sittingSeat&&window.sittingSeat.isPcSeat){
+    showSub('🖥️ PC방 의자에 앉았습니다! [E]를 눌러 Birds 스튜디오에 접속하세요. (이동/Space로 기립)',3.5);
+  }
+};
+
+const _origUpdateHUDV6=updateHUD;
+updateHUD=function(){
+  _origUpdateHUDV6();
+  if(isInsidePcBang(player.x,player.z))$('zoneName').textContent='🖥️ 버즈 PC방 (Birds STUDIO)';
+  else if(player.x>=23.8&&player.x<=48.2&&player.z>=19.0&&player.z<=38.2&&player.footY<12.5){
+    const flNum=player.footY>=7.5?3:(player.footY>=3.2?2:1);
+    $('zoneName').textContent=`🏫 학교 ${flNum}층 동쪽 신관 교실`;
+  }
+
+  const pEl=$('prompt');
+  if(window.sittingSeat&&window.sittingSeat.isPcSeat){
+    pEl.textContent='🦅 [E] 컴퓨터 켜기 — Birds 스튜디오 접속! (Space/이동: 일어서기)';
+    pEl.classList.remove('hide');
+  }else if(pcBangPaidDay<dailyDay&&player.footY<1.5&&Math.hypot(player.x-46,player.z-62.2)<3.4){
+    pEl.textContent='🖥️ [E] 버즈 PC방 입장하기 (500원)';
+    pEl.classList.remove('hide');
+  }
+};
+
+// 저장/불러오기에 PC방 입장 여부 포함
+const _origBuildSaveV6=buildCurrentSavePayload;
+buildCurrentSavePayload=function(){
+  const d=_origBuildSaveV6();
+  d.pcBangPaidDay=pcBangPaidDay;
+  return d;
+};
+const _origLoadSaveV6=loadGameState;
+loadGameState=function(slotNum){
+  const ok=_origLoadSaveV6(slotNum);
+  if(ok){
+    const d=readSlotData(slotNum||activeSaveSlot);
+    if(d){
+      pcBangPaidDay=d.pcBangPaidDay||0;
+      setPcBangDoorOpen(pcBangPaidDay>=dailyDay);
+    }
+  }
+  return ok;
+};
+
+// =========================================================================
+// ⚙️🌇🏢 v7.0 통합 패치: 설정(그래픽 저/중/고 · 3D울렁증 완화) · 렌더링 최적화
+//    + 휴먼빌 110동 진입 버그 완전 수정 + 쓰레기 무단투기 괴물 / 아파트 괴물 컷씬
+//    + 실시간 아침 → 낮 → 저녁 노을 → 밤 시간 순환 시스템
+// =========================================================================
+const SETTINGS_KEY='ren_game_settings_v7';
+window.gameSettings={gfx:'med',motionRelief:false,timeFlow:true};
+try{
+  const savedSet=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null');
+  if(savedSet)Object.assign(window.gameSettings,savedSet);
+}catch(e){}
+
+let dailyHour=8.0; // 일상 시간 (08:00 아침 시작 -> 17:00 저녁 노을 -> 19:30 밤)
+let trashEggDone=false,aptGhostEggDone=false;
+let eggCutType='',eggCutT=0,eggCutStage=0;
+let trashMonsterMesh=null,aptMonsterMesh=null,aptHallLight=null,aptDoor1004=null;
+
+function isInsideApt110(x,z){
+  return x>-72.2&&x<-57.8&&z>21.8&&z<38.2;
+}
+const _origIsAnyIndoorV7=isAnyIndoor;
+isAnyIndoor=function(x,z){
+  return _origIsAnyIndoorV7(x,z)||isInsideApt110(x,z);
+};
+
+// ================= 1. 설정 UI 생성 & 그래픽/3D멀미 실시간 적용 =================
+function applyGameSettings(){
+  const s=window.gameSettings;
+  // ① 그래픽 품질별 해상도 · 그림자 · 시야 거리 · 비 파티클 최적화
+  const isLow=s.gfx==='low',isHigh=s.gfx==='high';
+  const targetPr=isLow?0.78:(isHigh?Math.min(devicePixelRatio,1.5):Math.min(devicePixelRatio,isMobile?1.0:1.2));
+  renderer.setPixelRatio(targetPr);
+  renderer.setSize(innerWidth,innerHeight);
+
+  const useShadow=!isLow;
+  renderer.shadowMap.enabled=useShadow;
+  moonLight.castShadow=useShadow;
+  flashSpot.castShadow=useShadow;
+  camera.far=isLow?115:(isHigh?260:175);
+  camera.updateProjectionMatrix();
+  if(rainGeo&&rainGeo.setDrawRange){
+    rainGeo.setDrawRange(0,isLow?650:rainCount*2);
+  }
+
+  // ② 3D 울렁증 완화 (시각적 기준점 중앙 초점 + 필름 그레인 제거 + 블러 제어)
+  const ch=$('crosshair');
+  if(s.motionRelief){
+    $('grainFx').style.opacity='0';
+    if(ch){
+      ch.style.width='8px';ch.style.height='8px';
+      ch.style.margin='-4px 0 0 -4px';
+      ch.style.border='2px solid #ffffff';
+      ch.style.background='rgba(56,189,248,0.85)';
+      ch.style.boxShadow='0 0 0 2px rgba(0,0,0,0.65)';
+    }
+  }else{
+    $('grainFx').style.opacity='.08';
+    if(ch){
+      ch.style.width='6px';ch.style.height='6px';
+      ch.style.margin='-3px 0 0 -3px';
+      ch.style.border='none';
+      ch.style.background='rgba(255,244,180,.68)';
+      ch.style.boxShadow='0 0 6px #000';
+    }
+  }
+  try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(s))}catch(e){}
+}
+
+(function buildSettingsUI(){
+  if(!$('settingsModal')){
+    const sm=document.createElement('div');
+    sm.id='settingsModal';sm.className='modal hide';
+    sm.innerHTML=`<div class="card" style="max-width:480px;text-align:left">
+      <h2 style="text-align:center">⚙️ 게임 설정 (그래픽 · 3D 울렁증)</h2>
+      <div class="ruleBox warm">
+        <b>🖥️ 그래픽 품질 &amp; 최적화</b>
+        <div class="row" style="margin-top:8px;justify-content:flex-start">
+          <button class="btn" id="setGfxLow" style="padding:7px 14px;font-size:13px">저 (최적화)</button>
+          <button class="btn" id="setGfxMed" style="padding:7px 14px;font-size:13px">중 (기본)</button>
+          <button class="btn" id="setGfxHigh" style="padding:7px 14px;font-size:13px">고 (선명)</button>
+        </div>
+        <div style="font-size:12px;color:#cbd5e1;margin-top:6px">• <b>저</b> 선택 시 18m 너머의 학생·원거리 오브젝트 렌더링 및 그림자를 꺼 프레임이 크게 올라갑니다.</div>
+      </div>
+      <div class="ruleBox white">
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14.5px;font-weight:900;color:#fff">
+          <input type="checkbox" id="chkMotionRelief" style="width:20px;height:20px;accent-color:#38bdf8">
+          <span>🧠 3D 울렁증(멀미) 완화 모드</span>
+        </label>
+        <div style="font-size:12px;color:#cbd5e1;margin-top:6px;line-height:1.55">
+          • 아침/낮 화면 테두리 검은 블러(비네팅) &amp; 그레인 완전 제거<br>
+          • 걷기·달리기 화면 흔들림(헤드바빙) &amp; 좌우 기울기 제거<br>
+          • 시야각 84° 고정 + 중앙 시각 기준점 강화 + 부드러운 회전 감도
+        </div>
+      </div>
+      <div class="ruleBox" style="border-left-color:#38bdf8">
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;font-weight:900;color:#fff">
+          <input type="checkbox" id="chkTimeFlow" style="width:20px;height:20px;accent-color:#facc15">
+          <span>🌇 실시간 시간 흐름 (아침 → 저녁 노을 → 밤)</span>
+        </label>
+      </div>
+      <div class="row">
+        <button class="btn red" id="btnCloseSettings">적용하고 닫기</button>
+      </div>
+    </div>`;
+    document.body.appendChild(sm);
+  }
+
+  const syncBtns=()=>{
+    const g=window.gameSettings.gfx;
+    ['Low','Med','High'].forEach(k=>{
+      const el=$('setGfx'+k);
+      if(el)el.classList.toggle('on',g===k.toLowerCase());
+    });
+    $('chkMotionRelief').checked=!!window.gameSettings.motionRelief;
+    $('chkTimeFlow').checked=window.gameSettings.timeFlow!==false;
+  };
+  const openSet=()=>{
+    syncBtns();
+    $('settingsModal').classList.remove('hide');
+  };
+  $('setGfxLow').onclick=()=>{window.gameSettings.gfx='low';applyGameSettings();syncBtns()};
+  $('setGfxMed').onclick=()=>{window.gameSettings.gfx='med';applyGameSettings();syncBtns()};
+  $('setGfxHigh').onclick=()=>{window.gameSettings.gfx='high';applyGameSettings();syncBtns()};
+  $('chkMotionRelief').onchange=e=>{window.gameSettings.motionRelief=e.target.checked;applyGameSettings()};
+  $('chkTimeFlow').onchange=e=>{window.gameSettings.timeFlow=e.target.checked;applyGameSettings()};
+  $('btnCloseSettings').onclick=()=>{
+    $('settingsModal').classList.add('hide');
+    if(phase==='play'&&!isMobile)renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();
+  };
+
+  // 일시정지 창 & HUD 상단에 [⚙️ 설정] 버튼 자동 추가
+  const pauseRow=document.querySelector('#pauseModal .row');
+  if(pauseRow&&!$('btnOpenSetPause')){
+    const b=document.createElement('button');
+    b.id='btnOpenSetPause';b.className='btn';b.textContent='⚙️ 설정';
+    b.onclick=openSet;
+    pauseRow.insertBefore(b,$('btnShowRules'));
+  }
+  const topR=$('topRight');
+  if(topR&&!$('btnSetHud')){
+    const b=document.createElement('button');
+    b.id='btnSetHud';b.className='hudBtn';b.textContent='⚙️ 설정';
+    b.onclick=()=>{if(phase==='play'){pauseGame();openSet();}};
+    topR.appendChild(b);
+  }
+  const titleRow=document.querySelector('#titleModal .row:nth-of-type(2)');
+  if(titleRow&&!$('btnSetTitle')){
+    const b=document.createElement('button');
+    b.id='btnSetTitle';b.className='btn';b.textContent='⚙️ 설정';
+    b.onclick=openSet;
+    titleRow.appendChild(b);
+  }
+})();
+
+// ================= 2. 휴먼빌 110동 아파트 진입 버그 수정 & 내부 재건축 =================
+(function fixApartment110AndBuildTrashZone(){
+  // 1) 기존 110동 통짜 박스 콜라이더 & 메쉬 제거 (이것이 1층/10층 진입을 막고 있었음!)
+  for(let i=colliders.length-1;i>=0;i--){
+    const c=colliders[i];
+    if(c.type==='box'&&Math.abs(c.x0-(-72))<0.6&&Math.abs(c.x1-(-58))<0.6&&Math.abs(c.z0-22)<0.6&&Math.abs(c.z1-38)<0.6){
+      colliders.splice(i,1);
+    }
+  }
+  for(let i=scene.children.length-1;i>=0;i--){
+    const o=scene.children[i];
+    if(!o.isMesh||!o.position)continue;
+    // 통짜 110동 본체 제거
+    if(Math.abs(o.position.x-(-65))<0.25&&Math.abs(o.position.y-17)<0.25&&Math.abs(o.position.z-30)<0.25){
+      scene.remove(o);continue;
+    }
+    // 1층 입구 가리는 1층 창문 평면 제거
+    if(Math.abs(o.position.x-(-57.92))<0.2&&o.position.y<4.5&&o.position.z>23&&o.position.z<37){
+      scene.remove(o);
+    }
+  }
+
+  const aptExtM=new THREE.MeshPhongMaterial({color:0xe8e4da,shininess:8});
+  const aptInWallM=new THREE.MeshPhongMaterial({color:0xcbd5e1,shininess:6});
+  const lobbyFloorM=new THREE.MeshPhongMaterial({color:0x64748b,shininess:22});
+  const elevMat=new THREE.MeshPhongMaterial({color:0x94a3b8,shininess:55});
+  const doorWoodM=new THREE.MeshPhongMaterial({color:0x451a03,shininess:12});
+
+  // 1층 개방형 공동현관 바닥 (y=0.06)
+  surfaces.push({x0:-72.5,x1:-57.5,z0:22.0,z1:38.0,y:0.06});
+  const lbFloor=new THREE.Mesh(new THREE.BoxGeometry(14.2,0.14,16.2),lobbyFloorM);
+  lbFloor.position.set(-65,0,30);scene.add(lbFloor);
+  const lbCeil=new THREE.Mesh(new THREE.BoxGeometry(14.2,0.25,16.2),aptInWallM);
+  lbCeil.position.set(-65,4.15,30);scene.add(lbCeil);
+
+  // 1층 외벽 (동쪽 x=-58 중앙 z=27.8~32.2 4.4m 출입구 완전 개방!)
+  addWall(0.4,4.2,16.0,-72.0,2.1,30.0,aptExtM,0,4.2);
+  addWall(14.2,4.2,0.4,-65.0,2.1,38.0,aptExtM,0,4.2);
+  addWall(14.2,4.2,0.4,-65.0,2.1,22.0,aptExtM,0,4.2);
+  addWall(0.4,4.2,5.8,-58.0,2.1,24.9,aptExtM,0,4.2);
+  addWall(0.4,4.2,5.8,-58.0,2.1,35.1,aptExtM,0,4.2);
+  addWall(0.4,1.0,4.4,-58.0,3.7,30.0,aptExtM,false);
+  // 1층 로비 조명 & 엘리베이터 문(서쪽 안쪽) & 우편함
+  const lbLight=new THREE.PointLight(0xfff1c9,1.3,18,1.5);lbLight.position.set(-65,3.7,30);scene.add(lbLight);
+  const elev1=new THREE.Mesh(new THREE.BoxGeometry(0.24,2.6,2.2),elevMat);
+  elev1.position.set(-71.65,1.35,30);scene.add(elev1);
+  addSignPlate('🛗 110동 엘리베이터 [E: 10층 올라가기]',-71.4,3.05,30,Math.PI/2,'#1e293b','#fde047',3.8,0.68);
+  addWall(0.45,1.6,4.2,-65,1.3,22.5,new THREE.MeshPhongMaterial({color:0x475569}),0,4.2);
+  addSignPlate('📮 110동 우편함 (1004호 우편물 가득)',-65,2.45,22.8,0,'#1e293b','#fca5a5',3.8,0.58);
+
+  // 2~9층 중간 외벽 블록 (y=4.2 ~ 27.8 — 1층과 10층 이동에 절대 간섭 안 함)
+  addWall(14.0,23.6,16.0,-65.0,16.0,30.0,aptExtM,4.2,27.8);
+
+  // 10층 복도 외벽 (y=27.8 ~ 32.0, 내부 완전 뚫림 + 낙하 방지)
+  addWall(0.4,4.2,16.0,-72.0,29.9,30.0,aptInWallM,27.8,32.2);
+  addWall(0.4,4.2,16.0,-58.0,29.9,30.0,aptInWallM,27.8,32.2);
+  addWall(14.2,4.2,0.4,-65.0,29.9,38.0,aptInWallM,27.8,32.2);
+  addWall(14.2,4.2,0.4,-65.0,29.9,22.0,aptInWallM,27.8,32.2);
+  addWall(14.2,2.0,16.2,-65.0,33.0,30.0,aptExtM,32.0,34.5); // 지붕 뚜껑
+
+  // 10층 엘리베이터 문(동쪽) + 1004호 문(서쪽 끝) + 복도 조명
+  const elev10=new THREE.Mesh(new THREE.BoxGeometry(0.24,2.6,2.2),elevMat);
+  elev10.position.set(-58.35,29.3,30);scene.add(elev10);
+  addSignPlate('🛗 엘리베이터 [E: 1층 내려가기]',-58.6,31.0,30,-Math.PI/2,'#1e293b','#86efac',3.6,0.62);
+
+  aptDoor1004=new THREE.Group();
+  aptDoor1004.position.set(-71.65,29.2,30.0);
+  const dPanel=new THREE.Mesh(new THREE.BoxGeometry(0.16,2.45,1.5),doorWoodM);
+  dPanel.position.z=0.75;
+  aptDoor1004.add(dPanel);
+  aptDoor1004.position.z=29.25;
+  scene.add(aptDoor1004);
+  aptHallLight=new THREE.PointLight(0xffdd99,1.2,18,1.5);
+  aptHallLight.position.set(-66.5,31.1,30);scene.add(aptHallLight);
+
+  // 아파트 1004호 괴물 (컷씬 전용, 평소 숨김)
+  aptMonsterMesh=buildMonsterMesh('white');
+  aptMonsterMesh.scale.set(1.05,1.22,1.05);
+  aptMonsterMesh.visible=false;
+  scene.add(aptMonsterMesh);
+
+  // ================= 3. 쓰레기 무단 투기 구역 & 쓰레기 괴물 (남쪽 상가 뒤편 골목 x=-33, z=77) =================
+  const bagMat=new THREE.MeshPhongMaterial({color:0x111827,shininess:32});
+  const boxMat=new THREE.MeshPhongMaterial({color:0x92623a,shininess:4});
+  const trashGrp=new THREE.Group();
+  trashGrp.position.set(-33,0,77);
+  [[-0.8,0.42,0.3,0.58],[0.5,0.38,-0.4,0.52],[0.1,0.48,0.6,0.62],[-0.3,0.95,0.2,0.44],[0.9,0.35,0.5,0.46]].forEach(([bx,by,bz,br])=>{
+    const bag=new THREE.Mesh(new THREE.DodecahedronGeometry(br,1),bagMat);
+    bag.scale.set(1.1,0.85,1.0);bag.position.set(bx,by,bz);trashGrp.add(bag);
+  });
+  const cBox=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.65,0.8),boxMat);
+  cBox.position.set(-1.1,0.33,-0.6);cBox.rotation.y=0.4;trashGrp.add(cBox);
+  const aura=new THREE.Mesh(new THREE.RingGeometry(1.4,1.9,16).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x84cc16,transparent:true,opacity:0.42,side:THREE.DoubleSide}));
+  aura.position.y=0.05;trashGrp.add(aura);
+  scene.add(trashGrp);
+  addSignPlate('⚠️ 쓰레기 무단 투기 금지! (어길 시 괴물 출현)',-33,2.3,78.6,Math.PI,'#450a0a','#bef264',4.8,0.95);
+
+  // 쓰레기 무단 투기 괴물 메쉬 (컷씬 전용)
+  trashMonsterMesh=new THREE.Group();
+  const tmBody=new THREE.Mesh(new THREE.DodecahedronGeometry(1.15,1),bagMat);
+  tmBody.scale.set(1.0,1.45,0.9);tmBody.position.y=1.55;trashMonsterMesh.add(tmBody);
+  const tmHead=new THREE.Mesh(new THREE.DodecahedronGeometry(0.62,1),bagMat);
+  tmHead.position.set(0,3.05,0.18);trashMonsterMesh.add(tmHead);
+  [-0.22,0.22].forEach(ex=>{
+    const eye=new THREE.Mesh(new THREE.SphereGeometry(0.11,8,8),new THREE.MeshBasicMaterial({color:0xa3e635}));
+    eye.position.set(ex,3.12,0.68);trashMonsterMesh.add(eye);
+  });
+  const canM=new THREE.MeshPhongMaterial({color:0xdc2626,shininess:60});
+  [-1,1].forEach(s=>{
+    const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.12,2.1,7),bagMat);
+    arm.position.set(s*1.05,1.8,0.4);arm.rotation.set(0.65,0,s*0.25);trashMonsterMesh.add(arm);
+    const stuckBox=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.32,0.36),boxMat);
+    stuckBox.position.set(s*1.12,2.1,0.55);trashMonsterMesh.add(stuckBox);
+    const stuckCan=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.22,8),canM);
+    stuckCan.position.set(s*0.7,1.45,0.75);trashMonsterMesh.add(stuckCan);
+  });
+  const tmGlow=new THREE.PointLight(0x84cc16,2.8,14,1.6);tmGlow.position.set(0,3.1,1.0);trashMonsterMesh.add(tmGlow);
+  trashMonsterMesh.userData={head:tmHead};
+  trashMonsterMesh.visible=false;
+  scene.add(trashMonsterMesh);
+})();
+
+// ================= 4. 이스터에그 컷씬 2종 (쓰레기 무단 투기 괴물 & 아파트 괴물) =================
+function startEggCutscene(type){
+  phase='eggCut';
+  eggCutType=type;eggCutT=0;eggCutStage=0;
+  if(document.pointerLockElement)document.exitPointerLock();
+  $('prompt').classList.add('hide');
+  $('hud').classList.add('hide');
+  $('crosshair').classList.add('hide');
+  $('touchUI').classList.add('hide');
+  $('cutsceneUI').classList.remove('hide');
+  $('cutFade').style.opacity='0';
+
+  if(type==='trash'){
+    trashMonsterMesh.visible=true;
+    trashMonsterMesh.position.set(-33,-3.2,77);
+    trashMonsterMesh.rotation.set(0,Math.PI,0);
+    $('cutTime').textContent='🗑️ 이스터에그 · 쓰레기 무단 투기 금지 구역';
+    $('cutSub').textContent='주변에 아무도 없겠지…? 몰래 쓰레기 봉투를 휙 던져 버렸다.';
+    playTone(220,140,0.25,'triangle',0.14);
+  }else if(type==='apt'){
+    aptMonsterMesh.visible=true;
+    aptMonsterMesh.position.set(-71.2,28.0,30.0);
+    aptMonsterMesh.rotation.set(0,Math.PI/2,0);
+    if(aptDoor1004)aptDoor1004.rotation.y=0;
+    $('cutTime').textContent='🏢 이스터에그 · 휴먼빌 110동 1004호';
+    $('cutSub').textContent='1004호 문 틈의 편지를 집어 든 순간… 복도 형광등이 지직거리며 꺼지기 시작했다.';
+    playTone(120,65,0.6,'sawtooth',0.15);
+  }
+}
+
+function updateEggCutscene(dt,nowSec){
+  eggCutT+=dt;
+  if(eggCutType==='trash'){
+    if(eggCutT<2.4){
+      camera.position.set(-33,1.65,71.2);
+      camera.lookAt(-33,1.1,77);
+    }else if(eggCutT<5.6){
+      if(eggCutStage<1){
+        eggCutStage=1;
+        playTone(95,48,1.1,'sawtooth',0.26);
+        $('flashOverlay').style.background='#a3e635';
+        $('flashOverlay').style.opacity='0.38';
+        setTimeout(()=>{$('flashOverlay').style.opacity='0';$('flashOverlay').style.background='#dbeafe'},260);
+        $('cutTime').textContent='🚨 무단 투기 적발!!';
+        $('cutSub').textContent='우르릉!! 쓰레기 더미가 들썩이더니 거대한 [쓰레기 무단 투기 괴물]이 솟아올랐다!!';
+      }
+      const p=clamp((eggCutT-2.4)/2.4,0,1);
+      trashMonsterMesh.position.y=-3.2+p*3.2;
+      trashMonsterMesh.lookAt(-33,1.6,71.2);
+      camera.position.set(-33+Math.sin(nowSec*24)*0.06,1.65+Math.cos(nowSec*20)*0.04,71.2);
+      camera.lookAt(-33,2.3,77);
+    }else if(eggCutT<8.8){
+      if(eggCutStage<2){
+        eggCutStage=2;
+        playTone(150,420,0.45,'sawtooth',0.24);
+        $('cutSub').textContent='쓰레기 괴물: "누가 분리수거도 안 하고 여기 버렸어!! 당장 주워 가라아아!!"';
+      }
+      const p=clamp((eggCutT-5.6)/3.0,0,1);
+      trashMonsterMesh.position.z=77-p*4.1;
+      if(trashMonsterMesh.userData.head)trashMonsterMesh.userData.head.rotation.z=Math.sin(nowSec*22)*0.28;
+      camera.position.set(-33,1.65,71.2-p*1.6);
+      camera.lookAt(trashMonsterMesh.position.x,2.6,trashMonsterMesh.position.z);
+      if(eggCutT>8.1)$('cutFade').style.opacity='1';
+    }else{
+      finishEggCutscene();
+    }
+  }else if(eggCutType==='apt'){
+    if(eggCutT<2.5){
+      if(aptHallLight)aptHallLight.intensity=(Math.sin(nowSec*36)>0)?0.9:0.06;
+      camera.position.set(-67.2,29.6,30.0);
+      camera.lookAt(-71.6,29.4,30.0);
+    }else if(eggCutT<5.8){
+      if(eggCutStage<1){
+        eggCutStage=1;
+        if(aptHallLight)aptHallLight.intensity=0.14;
+        playTone(980,740,0.9,'sine',0.18);
+        playTone(68,38,1.2,'sawtooth',0.22);
+        $('cutTime').textContent='👁️ 1004호 문이 열렸다…';
+        $('cutSub').textContent='끼이익… 문이 열리며 천장에 닿을 듯한 [아파트 괴물]이 고개를 꺾으며 나를 쳐다본다!!';
+      }
+      const p=clamp((eggCutT-2.5)/2.2,0,1);
+      if(aptDoor1004)aptDoor1004.rotation.y=-p*1.35;
+      aptMonsterMesh.position.x=-71.2+p*1.5;
+      if(aptMonsterMesh.userData.head)aptMonsterMesh.userData.head.rotation.z=0.35+Math.sin(nowSec*18)*0.12;
+      camera.position.set(-67.2,29.6,30.0);
+      camera.lookAt(aptMonsterMesh.position.x,30.2,30.0);
+      $('glitchFx').style.opacity=(Math.random()<0.35?0.38:0.12).toFixed(2);
+    }else if(eggCutT<9.0){
+      if(eggCutStage<2){
+        eggCutStage=2;
+        playTone(190,620,0.45,'sawtooth',0.24);
+        $('cutSub').textContent='괴물이 복도를 미끄러지듯 다가온다!! 엘리베이터 쪽으로 필사적으로 뒷걸음질쳤다… 쾅!!';
+      }
+      const p=clamp((eggCutT-5.8)/3.0,0,1);
+      aptMonsterMesh.position.x=-69.7+p*7.6;
+      camera.position.set(-67.2+p*8.2,29.6,30.0);
+      camera.lookAt(aptMonsterMesh.position.x,30.1,30.0);
+      if(eggCutT>8.2)$('cutFade').style.opacity='1';
+    }else{
+      finishEggCutscene();
+    }
+  }
+}
+
+function finishEggCutscene(){
+  $('cutsceneUI').classList.add('hide');
+  $('cutFade').style.opacity='0';
+  $('glitchFx').style.opacity='0';
+  trashMonsterMesh.visible=false;
+  aptMonsterMesh.visible=false;
+  if(aptHallLight)aptHallLight.intensity=1.2;
+  if(aptDoor1004)aptDoor1004.rotation.y=0;
+
+  if(eggCutType==='trash'){
+    player.x=-33;player.z=70.5;player.footY=0;player.y=1.72;yaw=0;pitch=0;
+    if(!trashEggDone){
+      trashEggDone=true;eggsFound++;
+      playerMoney+=1000;updateMoneyHud();
+      showAlert('🥚 이스터에그 [쓰레기 무단 투기 괴물] 발견! (분리수거 반성 보상 +1,000원)',5.5);
+    }else{
+      showSub('다시는 쓰레기를 아무 데나 버리지 말자…!',3.2);
+    }
+  }else if(eggCutType==='apt'){
+    aptMysteryDone=true;
+    player.x=-62.0;player.z=30.0;player.footY=0.06;player.y=1.78;yaw=-Math.PI/2;pitch=0;
+    if(!aptGhostEggDone){
+      aptGhostEggDone=true;eggsFound++;
+      const old=localStorage.getItem(NOTE_KEY)||'';
+      const memo='[아파트 미스터리] 휴먼빌 110동 1004호 편지: 학교 5층 옥상 빨간 레버는 절대 당기지 마라!';
+      if(!old.includes(memo))localStorage.setItem(NOTE_KEY,(old?old+'\n':'')+memo);
+      showAlert('🥚 이스터에그 [1004호 아파트 괴물] 생존! 1층 로비로 무사히 탈출했습니다!',5.5);
+    }else{
+      showSub('🛗 간신히 1층 로비로 도망쳐 내려왔다… 심장이 뛴다.',3.5);
+    }
+  }
+
+  $('hud').classList.remove('hide');
+  $('crosshair').classList.toggle('hide',isMobile&&!window.gameSettings.motionRelief);
+  $('touchUI').classList.toggle('hide',!isMobile);
+  phase='play';
+  if(!isMobile)renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock();
+}
+
+// 컷씬 스킵 버튼 및 단축키에 eggCut 연결
+const _origSkipClickV7=$('btnSkipCut').onclick;
+$('btnSkipCut').onclick=()=>{
+  if(phase==='eggCut'){finishEggCutscene();return;}
+  if(_origSkipClickV7)_origSkipClickV7();
+};
+addEventListener('keydown',e=>{
+  if(phase==='eggCut'&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape')){
+    e.preventDefault();finishEggCutscene();
+  }
+},true);
+
+// ================= 5. 실시간 아침 / 낮 / 저녁 노을 / 밤 사이클 & 3D멀미 비네팅 제어 =================
+const _cDawn=new THREE.Color(0x88c5f0);
+const _cNoon=new THREE.Color(0x6eb8eb);
+const _cSunset=new THREE.Color(0xd97343);
+const _cDusk=new THREE.Color(0x3a2449);
+const _cNight=new THREE.Color(0x050915);
+const _cSunMorn=new THREE.Color(0xfff5d6);
+const _cSunSet=new THREE.Color(0xff9248);
+const _cMoon=new THREE.Color(0x6b90c9);
+const _tmpSky=new THREE.Color();
+const _tmpSun=new THREE.Color();
+
+function getDailyPeriodLabel(h){
+  if(h>=6&&h<11.5)return '🌅 아침';
+  if(h>=11.5&&h<16.5)return '☀️ 낮';
+  if(h>=16.5&&h<19.5)return '🌇 저녁 노을';
+  return '🌙 밤';
+}
+
+const _origEnterMorningV7=enterMorningPhase;
+enterMorningPhase=function(){
+  dailyHour=8.0;
+  _origEnterMorningV7();
+};
+
+const _origUpdateRainV7=updateRainAndEnv;
+updateRainAndEnv=function(dt,nowSec){
+  const isDaily=(storyStep==='morningHome'||storyStep==='goSchoolMorning'||storyStep==='schoolBreak'||storyStep==='freeTime');
+  _origUpdateRainV7(dt,nowSec);
+
+  if(isDaily&&phase==='play'&&window.gameSettings.timeFlow!==false){
+    dailyHour+=dt*(1/22); // 현실 22초 = 게임 1시간 (아침 -> 저녁 -> 밤 자연스럽게 흐름)
+    if(dailyHour>=24)dailyHour-=24;
+  }
+
+  const h=dailyHour;
+  const isMorningOrDay=isDaily?(h>=5.8&&h<17.2):false;
+
+  if(isDaily){
+    let sunInt=1.05,ambInt=0.95,fogD=0.0042;
+    if(h>=6&&h<11.5){
+      const t=(h-6)/5.5;
+      _tmpSky.copy(_cDawn).lerp(_cNoon,t);
+      _tmpSun.copy(_cSunMorn);
+      sunInt=1.08;ambInt=1.02;fogD=0.0038;
+    }else if(h>=11.5&&h<16.5){
+      _tmpSky.copy(_cNoon);
+      _tmpSun.copy(_cSunMorn);
+      sunInt=1.12;ambInt=1.06;fogD=0.0036;
+    }else if(h>=16.5&&h<18.5){
+      const t=(h-16.5)/2.0;
+      _tmpSky.copy(_cNoon).lerp(_cSunset,t);
+      _tmpSun.copy(_cSunMorn).lerp(_cSunSet,t);
+      sunInt=1.05-t*0.35;ambInt=0.95-t*0.35;fogD=0.0042+t*0.0035;
+    }else if(h>=18.5&&h<20.0){
+      const t=(h-18.5)/1.5;
+      _tmpSky.copy(_cSunset).lerp(_cDusk,Math.min(1,t*1.2)).lerp(_cNight,Math.max(0,(t-0.3)/0.7));
+      _tmpSun.copy(_cSunSet).lerp(_cMoon,t);
+      sunInt=0.7-t*0.48;ambInt=0.6-t*0.36;fogD=0.0077+t*0.007;
+    }else if(h>=4.8&&h<6.0){
+      const t=(h-4.8)/1.2;
+      _tmpSky.copy(_cNight).lerp(_cDawn,t);
+      _tmpSun.copy(_cMoon).lerp(_cSunMorn,t);
+      sunInt=0.22+t*0.86;ambInt=0.24+t*0.78;fogD=0.0145-t*0.0107;
+    }else{
+      _tmpSky.copy(_cNight);
+      _tmpSun.copy(_cMoon);
+      sunInt=0.22;ambInt=0.25;fogD=0.0145;
+    }
+
+    scene.background.copy(_tmpSky);
+    scene.fog.color.copy(_tmpSky);
+    scene.fog.density=fogD;
+    moonLight.color.copy(_tmpSun);
+
+    const inSchool=isInsideSchool(player.x,player.z);
+    const curFl=player.footY>=17.2?4:(player.footY>=12.8?3:(player.footY>=7.5?2:(player.footY>=3.2?1:0)));
+    const ledOnNow=(h>=6.0&&h<18.8); // 아침·낮·초저녁에 LED 점등, 밤엔 소등
+
+    for(let i=0;i<wallLedBars.length;i++){
+      const wb=wallLedBars[i];
+      wb.stripMat.color.setHex(ledOnNow?(wb.floorIdx>=3?0xfff9e6:0xf4faff):0x1f2937);
+    }
+    for(let fl=0;fl<5;fl++){
+      const onFl=ledOnNow&&inSchool&&(fl===curFl);
+      for(const item of wallLedFloorLights[fl]){
+        item.light.visible=onFl;
+        if(onFl)item.light.intensity=item.base;
+      }
+    }
+    if(inSchool){
+      ambLight.intensity=ledOnNow?(curFl>=3?0.52:0.44):0.2;
+      moonLight.intensity=ledOnNow?0.3:0.15;
+    }else{
+      ambLight.intensity=ambInt;
+      moonLight.intensity=sunInt;
+    }
+    // 밤에는 손전등 꺼낼 수 있도록 허용
+    if(!ledOnNow){
+      torchGroup.visible=true;
+    }else if(!flashlightOn){
+      torchGroup.visible=false;
+    }
+  }
+
+  // 3D 울렁증 모드 체크 시: 아침/낮에는 화면 테두리 검은 블러(비네팅) 완전 제거!
+  const vig=$('vignette');
+  if(window.gameSettings.motionRelief){
+    vig.style.opacity=(isMorningOrDay||!isDaily&&phase==='cutscene'&&cutT<6.8)?'0':'0.22';
+  }else{
+    vig.style.opacity='1';
+  }
+};
+
+// ================= 6. 그래픽 품질 "저" 거리 컬링 & 학생/차량 렌더링 최적화 =================
+const _origUpdateRoamV7=updateRoamingAndTraffic;
+updateRoamingAndTraffic=function(dt,nowSec){
+  const isDayDaily=(storyStep==='goSchoolMorning'||storyStep==='schoolBreak'||storyStep==='freeTime'||storyStep==='morningHome');
+  const gfx=window.gameSettings.gfx||'med';
+  const maxStuDist=gfx==='low'?18:(gfx==='high'?85:38);
+  const maxStuDist2=maxStuDist*maxStuDist;
+  const maxNpcDist2=(gfx==='low'?34:95)**2;
+  const isNightDaily=isDayDaily&&(dailyHour>=20.5||dailyHour<6.0);
+
+  // 학생 NPC 최적화 루프 (저품질 18m 너머는 아예 렌더링·애니메이션 중단)
+  for(let i=0;i<roamingStudents.length;i++){
+    const st=roamingStudents[i];
+    if(!isDayDaily||isNightDaily){st.mesh.visible=false;continue;}
+    const dy=Math.abs(player.footY-st.y);
+    if(dy>3.2){st.mesh.visible=false;continue;}
+    const dxp=player.x-st.x,dzp=player.z-st.z,d2=dxp*dxp+dzp*dzp;
+    if(d2>maxStuDist2){st.mesh.visible=false;continue;}
+
+    st.mesh.visible=true;
+    if(d2<9.0){
+      st.mesh.rotation.set(0,Math.atan2(dxp,dzp),0);
+      st.mesh.userData.legL.rotation.x*=0.8;
+      st.mesh.userData.legR.rotation.x*=0.8;
+      continue;
+    }
+    if(st.wait>0){
+      st.wait-=dt;
+      st.mesh.userData.legL.rotation.x*=0.85;
+      st.mesh.userData.legR.rotation.x*=0.85;
+      continue;
+    }
+    const dx=st.tx-st.x,dz=st.tz-st.z,d=Math.hypot(dx,dz);
+    if(d<0.45){
+      st.wait=1.2+Math.random()*2.6;
+      st.tx=st.x0+Math.random()*(st.x1-st.x0);
+      st.tz=st.z0+Math.random()*(st.z1-st.z0);
+      continue;
+    }
+    st.x+=(dx/d)*st.spd*dt;
+    st.z+=(dz/d)*st.spd*dt;
+    st.mesh.position.set(st.x,st.y,st.z);
+    st.mesh.rotation.set(0,Math.atan2(dx,dz),0);
+    const sw=Math.sin(nowSec*6.2+st.phase)*0.45;
+    st.mesh.userData.legL.rotation.x=sw;
+    st.mesh.userData.legR.rotation.x=-sw;
+    st.mesh.userData.armL.rotation.x=-sw*0.6;
+    st.mesh.userData.armR.rotation.x=sw*0.6;
+  }
+
+  // 마을 고정 NPC 거리 컬링
+  for(let i=0;i<townNpcs.length;i++){
+    const np=townNpcs[i];
+    if(!isDayDaily){np.mesh.visible=false;continue;}
+    const dxp=player.x-np.x,dzp=player.z-np.z,d2=dxp*dxp+dzp*dzp;
+    if(d2>maxNpcDist2||Math.abs(player.footY-np.y)>5.0){np.mesh.visible=false;continue;}
+    np.mesh.visible=true;
+    if(d2<36)np.mesh.rotation.set(0,Math.atan2(dxp,dzp),0);
+  }
+
+  // 주행 자동차 최적화
+  const showCars=(storyStep!=='blackoutEscape'&&storyStep!=='mountain');
+  for(let i=0;i<trafficCars.length;i++){
+    const tc=trafficCars[i];
+    if(!showCars){tc.mesh.visible=false;continue;}
+    const cx=tc.mesh.position.x,cz=tc.mesh.position.z;
+    const dxp=player.x-cx,dzp=player.z-cz,d2=dxp*dxp+dzp*dzp;
+    tc.mesh.visible=(gfx!=='low'||d2<52*52);
+    if(d2<27)continue;
+    tc.pos+=tc.dir*tc.spd*dt;
+    if(tc.pos>tc.max)tc.pos=tc.min;
+    else if(tc.pos<tc.min)tc.pos=tc.max;
+    if(tc.axis==='z')tc.mesh.position.set(tc.fixedX,0,tc.pos);
+    else tc.mesh.position.set(tc.pos,0,tc.fixedZ);
+  }
+  setPcBangDoorOpen(pcBangPaidDay>=dailyDay);
+};
+
+// ================= 7. 아파트 엘리베이터 · 1004호 컷씬 · 쓰레기 무단투기 컷씬 상호작용 =================
+const _origTryInteractV7=tryInteract;
+tryInteract=function(){
+  if(phase!=='play')return;
+
+  // ① 휴먼빌 110동 1층 로비 안 엘리베이터 -> 10층 이동 (일상 시간대 언제든 가능!)
+  if(isInsideApt110(player.x,player.z)&&player.footY<2&&Math.hypot(player.x+71.2,player.z-30)<3.6){
+    player.x=-60.2;player.z=30.0;player.footY=28.0;player.y=29.72;player.vy=0;player.grounded=true;
+    yaw=Math.PI/2;pitch=0;
+    playTone(540,780,0.18,'sine',0.13);
+    showSub('🛗 휴먼빌 110동 10층에 도착했습니다. 복도 끝 1004호 문 앞을 살펴보세요.',4.0);
+    return;
+  }
+
+  // ② 휴먼빌 110동 10층 엘리베이터 -> 1층 로비 하강
+  if(isInsideApt110(player.x,player.z)&&player.footY>26&&Math.hypot(player.x+58.8,player.z-30)<3.2){
+    player.x=-69.2;player.z=30.0;player.footY=0.06;player.y=1.78;player.vy=0;player.grounded=true;
+    yaw=-Math.PI/2;pitch=0;
+    playTone(620,420,0.18,'sine',0.13);
+    showSub('🛗 1층 공동현관 로비로 내려왔습니다.',2.5);
+    return;
+  }
+
+  // ③ 휴먼빌 110동 10층 1004호 문 앞 -> 아파트 괴물 이스터에그 컷씬!
+  if(isInsideApt110(player.x,player.z)&&player.footY>26&&Math.hypot(player.x+70.6,player.z-30)<3.4){
+    startEggCutscene('apt');
+    return;
+  }
+
+  // ④ 쓰레기 무단 투기 구역 -> 쓰레기 무단 투기 괴물 이스터에그 컷씬!
+  if(player.footY<1.5&&Math.hypot(player.x+33,player.z-77)<3.8){
+    startEggCutscene('trash');
+    return;
+  }
+
+  // 구버전 110동 바깥 강제 텔레포트 방지 (이제 직접 문으로 걸어 들어감)
+  if(player.footY<2&&Math.hypot(player.x+57.5,player.z-30)<4.2){
+    showSub('🏢 문이 열려 있습니다! 110동 안으로 걸어 들어가 엘리베이터를 타세요.',2.6);
+    return;
+  }
+
+  _origTryInteractV7();
+};
+
+const _origUpdateHUDV7=updateHUD;
+updateHUD=function(){
+  _origUpdateHUDV7();
+  const isDaily=(storyStep==='morningHome'||storyStep==='goSchoolMorning'||storyStep==='schoolBreak'||storyStep==='freeTime');
+  if(isDaily){
+    const hh=Math.floor(dailyHour),mm=Math.floor((dailyHour-hh)*60);
+    const tStr=`${getDailyPeriodLabel(dailyHour)} ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+    if(isInsideApt110(player.x,player.z)){
+      $('zoneName').textContent=(player.footY>26?'🏢 휴먼빌 110동 10층 복도':'🏢 휴먼빌 110동 1층 로비')+` · ${tStr}`;
+    }else if(Math.hypot(player.x+33,player.z-77)<6){
+      $('zoneName').textContent=`🗑️ 쓰레기 무단 투기 금지 구역 · ${tStr}`;
+    }else{
+      $('zoneName').textContent=`${$('zoneName').textContent} · ${tStr}`;
+    }
+  }
+  $('eggHud').textContent=`🥚 이스터에그: ${eggsFound} / ${easterEggs.length+2}`;
+
+  const pEl=$('prompt');
+  let extra='';
+  if(isInsideApt110(player.x,player.z)&&player.footY<2&&Math.hypot(player.x+71.2,player.z-30)<3.6){
+    extra='🛗 [E] 110동 엘리베이터 타고 10층 가기';
+  }else if(isInsideApt110(player.x,player.z)&&player.footY>26&&Math.hypot(player.x+58.8,player.z-30)<3.2){
+    extra='🛗 [E] 엘리베이터 타고 1층 내려가기';
+  }else if(isInsideApt110(player.x,player.z)&&player.footY>26&&Math.hypot(player.x+70.6,player.z-30)<3.4){
+    extra='📩 [E] 1004호 문 틈 편지 확인하기 (주의!)';
+  }else if(player.footY<1.5&&Math.hypot(player.x+33,player.z-77)<3.8){
+    extra='🗑️ [E] 몰래 쓰레기 무단 투기하기 (금지됨!)';
+  }
+  if(extra){pEl.textContent=extra;pEl.classList.remove('hide')}
+};
+
+// 저장/불러오기에 시간(dailyHour) & 새 이스터에그 2종 포함
+const _origBuildSaveV7=buildCurrentSavePayload;
+buildCurrentSavePayload=function(){
+  const d=_origBuildSaveV7();
+  d.dailyHour=dailyHour;
+  d.trashEggDone=trashEggDone;
+  d.aptGhostEggDone=aptGhostEggDone;
+  return d;
+};
+const _origLoadSaveV7=loadGameState;
+loadGameState=function(slotNum){
+  const ok=_origLoadSaveV7(slotNum);
+  if(ok){
+    const d=readSlotData(slotNum||activeSaveSlot);
+    if(d){
+      dailyHour=typeof d.dailyHour==='number'?d.dailyHour:8.0;
+      trashEggDone=!!d.trashEggDone;
+      aptGhostEggDone=!!d.aptGhostEggDone;
+    }
+  }
+  return ok;
+};
+
+applyGameSettings();
 requestAnimationFrame(animate);
 </script>
 </body>
